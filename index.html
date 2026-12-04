@@ -476,10 +476,12 @@
                 Incolla qui la tua chiave API Gemini: verrà salvata solo nella memoria privata di questo dispositivo per riconoscere in automatico qualsiasi IMEI, modello, GB e colore.
             </p>
             <form id="apiKeyForm" class="space-y-3">
-                <input type="password" id="geminiApiKeyInput" placeholder="Incolla qui la chiave..." class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
+                <input type="text" id="geminiApiKeyInput" placeholder="Incolla qui la chiave..." class="w-full px-3.5 py-2.5 text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
+                <div id="apiTestResult" class="hidden text-xs p-2.5 rounded-xl font-medium"></div>
                 <div class="flex gap-2">
-                    <button type="button" onclick="clearApiKey()" class="px-3 py-2 text-xs font-semibold text-red-600 border border-red-200 dark:border-red-900/50 rounded-xl hover:bg-red-50">Rimuovi</button>
-                    <button type="submit" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md transition">Salva Chiave AI</button>
+                    <button type="button" onclick="testGeminiConnection()" class="px-3 py-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/50">Testa AI</button>
+                    <button type="button" onclick="clearApiKey()" class="px-3 py-2 text-xs font-semibold text-red-600 border border-red-200 dark:border-red-900/50 rounded-xl hover:bg-red-50">Reset</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md transition">Salva</button>
                 </div>
             </form>
         </div>
@@ -648,38 +650,50 @@
             const tac = isImei ? cleanCode.substring(0, 8) : "";
 
             const promptText = isImei
-                ? `Identifica il modello commerciale di smartphone dal codice IMEI ${cleanCode} (TAC ${tac}). Rispondi SOLO con questo JSON puro senza testo extra: {"model":"Nome esatto es. iPhone 15 Pro o Samsung Galaxy S24","gb":"N/D","color":"N/D"}. Se ignoto metti {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`
-                : `Identifica lo smartphone dal codice a barre / EAN / modello ${cleanCode}. Rispondi SOLO con questo JSON puro senza testo extra: {"model":"Nome esatto","gb":"es. 128 GB oppure N/D","color":"Colore in italiano oppure N/D"}. Se ignoto metti {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`;
+                ? `Cerca su internet il codice TAC IMEI ${tac} (IMEI completo: ${cleanCode}). Qual è il modello esatto di smartphone associato a questo TAC? Rispondi ONLY con un oggetto JSON valido nel formato: {"model":"Nome esatto es. iPhone 15 Pro o Samsung Galaxy S24","gb":"N/D","color":"N/D"}. Se non lo trovi con certezza rispondi {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`
+                : `Cerca su internet il codice prodotto / EAN / MPN / seriale smartphone "${cleanCode}". Qual è il modello esatto, la memoria in GB e il colore? Rispondi ONLY con un oggetto JSON valido nel formato: {"model":"Nome esatto","gb":"es. 128 GB oppure N/D","color":"Colore in italiano oppure N/D"}. Se non lo trovi rispondi {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`;
 
-            const callGemini = async (keyToUse) => {
+            const callGemini = async (keyToUse, useSearch = true) => {
+                const payload = {
+                    contents: [{ parts: [{ text: promptText }] }]
+                };
+                if (useSearch) {
+                    payload.tools = [{ google_search: {} }];
+                }
                 return await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
                         "X-goog-api-key": keyToUse
                     },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: promptText }] }]
-                    })
+                    body: JSON.stringify(payload)
                 });
             };
 
             try {
-                let response = await callGemini(apiKey);
-                // Se la chiave salvata in memoria dà errore, riprova automaticamente con DEFAULT_API_KEY
+                let response = await callGemini(apiKey, true);
+                // Se il tool google_search non è abilitato per quella chiave, riprova subito senza tool
+                if (!response.ok) {
+                    response = await callGemini(apiKey, false);
+                }
+                // Se la chiave custom salvata dà errore, prova con la chiave di default
                 if (!response.ok && apiKey !== DEFAULT_API_KEY) {
-                    localStorage.removeItem('smartscan_gemini_key');
-                    response = await callGemini(DEFAULT_API_KEY);
+                    response = await callGemini(DEFAULT_API_KEY, true);
+                    if (!response.ok) {
+                        response = await callGemini(DEFAULT_API_KEY, false);
+                    }
                 }
 
                 if (!response.ok) {
-                    console.warn("Risposta AI non valida:", response.status);
-                    return null;
+                    const errText = await response.text();
+                    console.warn("Errore API Gemini:", response.status, errText);
+                    return { error: `Errore AI (${response.status})` };
                 }
 
                 const data = await response.json();
-                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-                const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+                const parts = data?.candidates?.[0]?.content?.parts || [];
+                const rawText = parts.map(p => p.text || "").join("\n");
+                const jsonMatch = rawText.match(/\{[\s\S]*?\}/);
                 if (!jsonMatch) return null;
 
                 const parsed = JSON.parse(jsonMatch[0]);
@@ -691,16 +705,16 @@
                     color: (parsed.color && parsed.color !== "N/D") ? parsed.color.trim() : "N/D"
                 };
             } catch (err) {
+                console.warn("Eccezione lookupBarcodeOnline:", err);
                 return null;
             }
         }
 
         // --- PARSING & RICONOSCIMENTO ---
         function cleanRawBarcode(raw) {
-            let s = raw.trim().replace(/^[\]\[]?[A-Za-z0-9]{0,2}/, (m) => {
-                if (m === '1P' || m === ']C1' || m === ']E0') return '';
-                return m;
-            });
+            let s = raw.trim();
+            // Rimuove prefissi pistola barcode come ]C1, ]E0, 1P, S/N, IMEI:
+            s = s.replace(/^(\]C1|\]E0|1P|IMEI:?|S\/N:?)\s*/i, '');
             s = s.replace(/^\(01\)0*/, '');
             return s.trim();
         }
@@ -726,9 +740,9 @@
             if (tac && barcodeCatalog[tac]) {
                 return { ...barcodeCatalog[tac], code, isKnown: true };
             }
-
-            // 2. Controlla codici MPN Apple (es. MTUX3QL/A -> prefisso MTUX3)
-            const mpnPrefix = upper.substring(0, 5);
+            // 2. Controlla codici MPN Apple ovunque nella stringa (es. MTUX3QL/A -> MTUX3)
+            const mpnMatch = upper.match(/\b([A-Z0-9]{5})(?:QL|LL|ZD|B|FS|DN|GH|HN|KH|PA|RM|SE|SL|TA|TH|TU|VC|X|Y|ZA|ZP)\/A\b/);
+            const mpnPrefix = mpnMatch ? mpnMatch[1] : upper.substring(0, 5);
             if (APPLE_MPN_DB[mpnPrefix]) {
                 return {
                     ...APPLE_MPN_DB[mpnPrefix],
@@ -790,7 +804,8 @@
                 gb: parsed.gb || "N/D",
                 color: parsed.color || "N/D",
                 code: parsed.code,
-                isNew: true
+                isNew: true,
+                isSearching: !parsed.isKnown
             };
 
             scans.unshift(newEntry);
@@ -801,9 +816,10 @@
             // Se non era noto localmente, prova la ricerca AI online
             if (!parsed.isKnown) {
                 const aiResult = await lookupBarcodeOnline(parsed.code);
-                if (aiResult && aiResult.model) {
-                    const target = scans.find(s => s.id === newEntry.id);
-                    if (target) {
+                const target = scans.find(s => s.id === newEntry.id);
+                if (target) {
+                    target.isSearching = false;
+                    if (aiResult && aiResult.model) {
                         target.model = aiResult.model;
                         if (aiResult.gb && aiResult.gb !== "N/D") target.gb = aiResult.gb;
                         if (aiResult.color && aiResult.color !== "N/D") target.color = aiResult.color;
@@ -815,10 +831,12 @@
                             color: target.color
                         };
                         saveCatalog();
-                        saveScans();
-                        renderAll();
                         showToast(`AI: ${target.model} riconosciuto!`);
+                    } else if (aiResult && aiResult.error) {
+                        showToast(`${aiResult.error} - controlla Chiave AI`);
                     }
+                    saveScans();
+                    renderAll();
                 }
             }
         }
@@ -983,7 +1001,7 @@
                 }
 
                 const modelOptionsHtml = `
-                    <option value="Da associare (scrivi modello)" ${isUnassigned ? 'selected' : ''}>-- Seleziona Modello --</option>
+                    <option value="Da associare (scrivi modello)" ${isUnassigned ? 'selected' : ''}>${s.isSearching ? '⏳ Ricerca AI in corso...' : '-- Seleziona Modello --'}</option>
                     ${modelList.map(m => `<option value="${m.replace(/"/g, '&quot;')}" ${s.model === m ? 'selected' : ''}>${m}</option>`).join('')}
                     <option value="__CUSTOM__">+ Scrivi modello manuale...</option>
                 `;
@@ -1217,118 +1235,40 @@
 
         function clearApiKey() {
             localStorage.removeItem('smartscan_gemini_key');
-            document.getElementById('geminiApiKeyInput').value = '';
+            document.getElementById('geminiApiKeyInput').value = DEFAULT_API_KEY;
             updateApiKeyButtonUI();
-            closeApiKeyModal();
-            showToast("Chiave AI rimossa");
+            showToast("Ripristinata chiave AI predefinita");
         }
 
-        document.getElementById('apiKeyForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const val = document.getElementById('geminiApiKeyInput').value.trim();
-            if (val) {
-                localStorage.setItem('smartscan_gemini_key', val);
-                showToast("Chiave AI salvata!");
-            } else {
-                localStorage.removeItem('smartscan_gemini_key');
-            }
-            updateApiKeyButtonUI();
-            closeApiKeyModal();
-        });
+        async function testGeminiConnection() {
+            const box = document.getElementById('apiTestResult');
+            const keyVal = document.getElementById('geminiApiKeyInput').value.trim() || getActiveApiKey();
+            box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'bg-red-50', 'text-red-700');
+            box.classList.add('bg-slate-100', 'text-slate-700');
+            box.textContent = "Verifica connessione AI in corso...";
 
-        // --- GESTIONE CATALOGO CODICI ---
-        function openCatalogModal() {
-            renderCatalogList();
-            document.getElementById('catalogModal').classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function closeCatalogModal() {
-            document.getElementById('catalogModal').classList.add('hidden');
-        }
-
-        function renderCatalogList() {
-            const list = document.getElementById('catalogList');
-            const entries = Object.entries(barcodeCatalog);
-            if (entries.length === 0) {
-                list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Nessun codice personalizzato salvato in memoria.</div>`;
-                return;
-            }
-            list.innerHTML = entries.map(([code, info]) => `
-                <div class="p-3 flex justify-between items-center text-xs">
-                    <div>
-                        <span class="font-mono font-bold text-blue-600 dark:text-blue-400">${code}</span>
-                        <span class="mx-1.5 text-slate-300">→</span>
-                        <span class="font-bold text-slate-800 dark:text-white">${info.model}</span>
-                        <span class="text-slate-500 ml-1">(${info.gb}${info.color && info.color !== 'N/D' ? ' • ' + info.color : ''})</span>
-                    </div>
-                    <button type="button" onclick="deleteCatalogEntry('${code.replace(/'/g, "\\'")}')" class="text-red-500 hover:underline font-semibold">Elimina</button>
-                </div>
-            `).join('');
-        }
-
-        function deleteCatalogEntry(code) {
-            delete barcodeCatalog[code];
-            saveCatalog();
-            renderCatalogList();
-        }
-
-        document.getElementById('catalogForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const rawCode = cleanRawBarcode(document.getElementById('catBarcode').value);
-            const key = /^\d{15}$/.test(rawCode) ? rawCode.substring(0, 8) : rawCode;
-            const model = document.getElementById('catModel').value.trim();
-            const color = document.getElementById('catColor').value.trim() || "N/D";
-            const gb = document.getElementById('catGb').value;
-
-            if (!key || !model) return;
-            barcodeCatalog[key] = { model, gb, color };
-            saveCatalog();
-            e.target.reset();
-            renderCatalogList();
-            showToast(`Aggiunto ${key} -> ${model}`);
-        });
-
-        // --- ESPORTAZIONE EXCEL CSV ---
-        function exportToCSV() {
-            if (scans.length === 0) {
-                showToast("Nessun dato da esportare oggi");
-                return;
-            }
-            const opName = currentUser ? currentUser.username : "Operatore";
-            const headers = ["Progressivo", "Operatore", "Ora", "Modello", "Capacita", "Colore", "IMEI / Codice"];
-            const rows = [...scans].reverse().map((s, i) => [
-                i + 1,
-                opName,
-                s.time,
-                `"${s.model.replace(/"/g, '""')}"`,
-                `"${s.gb}"`,
-                `"${(s.color || 'N/D').replace(/"/g, '""')}"`,
-                `="${s.code}"`
-            ]);
-
-            rows.push([]);
-            rows.push(["TOTALE PEZZI", opName, "", scans.length, "", "", ""]);
-
-            const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map(r => r.join(";"))].join("\n");
-            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = `Scansioni_${opName}_${todayStr}.csv`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-            showToast("File Excel esportato!");
-        }
-
-        // --- TEMA, SUONO, RESET & TOAST ---
-        function initTheme() {
-            const savedTheme = localStorage.getItem('smartscan_theme');
-            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-                document.getElementById('themeIcon').setAttribute('data-lucide', 'sun');
+            try {
+                const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-goog-api-key": keyVal
+                    },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: "Rispondi solo OK" }] }]
+                    })
+                });
+                if (res.ok) {
+                    box.className = "text-xs p-2.5 rounded-xl font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                    box.textContent = "✅ Connessione AI funzionante!";
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    box.className = "text-xs p-2.5 rounded-xl font-semibold bg-red-50 text-red-700 border border-red-200";
+                    box.textContent = `❌ Errore ${res.status}: ${err?.error?.message || 'Chiave non valida o scaduta'}`;
+                }
+            } catch (e) {
+                box.className = "text-xs p-2.5 rounded-xl font-semibold bg-red-50 text-red-700 border border-red-200";
+                box.textContent = "❌ Errore di rete durante il test.";
             }
         }
 

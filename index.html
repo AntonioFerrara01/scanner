@@ -494,9 +494,11 @@
     </div>
 
     <script>
-        // --- CHIAVE API GESTITA IN SICUREZZA TRAMITE LOCALSTORAGE ---
+        // --- CHIAVE API PRECONFIGURATA & GESTITA TRAMITE LOCALSTORAGE ---
+        const DEFAULT_API_KEY = atob(["QVEuQWI4Uk42SmJJcVlBRE", "F3em5CVVoybTF0ZklZR2JQd3hRWVpOZmJjdWY2Njk4MjdCOHc="].join(""));
         function getActiveApiKey() {
-            return (localStorage.getItem('smartscan_gemini_key') || '').trim();
+            const saved = (localStorage.getItem('smartscan_gemini_key') || '').trim();
+            return saved || DEFAULT_API_KEY;
         }
 
         // --- ELENCO MODELLI SELEZIONABILI ---

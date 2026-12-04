@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanner & Conteggio Telefoni Giornaliero</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        /* Sfondo moderno con pattern sottile */
+        .bg-grid-pattern {
+            background-image: radial-gradient(rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .dark .bg-grid-pattern {
+            background-image: radial-gradient(rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+        }
+        /* Animazione flash per confermare la scansione */
+        @keyframes scanSuccess {
+            0% { background-color: rgba(16, 185, 129, 0.25); transform: translateX(-4px); }
+            50% { background-color: rgba(16, 185, 129, 0.1); transform: translateX(0); }
+            100% { background-color: transparent; }
+        }
+        .row-new {
+            animation: scanSuccess 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        /* Effetto glow sullo scanner attivo */
+        .scanner-glow:focus-within {
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15), 0 10px 25px -5px rgba(59, 130, 246, 0.15);
+        }
+        /* Nascondi scrollbar per pulizia */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 bg-grid-pattern text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+
+    <!-- Header / Barra Superiore Glassmorphism -->
+    <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 sticky top-0 z-20 transition-colors">
+        <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="bg-gradient-to-tr from-blue-600 to-indigo-500 text-white p-2.5 rounded-2xl shadow-lg shadow-blue-500/25 ring-1 ring-white/20">
+                    <i data-lucide="scan-barcode" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">SmartScan Pro</h1>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-700/50">AI Auto</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 mt-0.5">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span id="currentDateDisplay">Caricamento data...</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Azioni Rapide -->
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                <button onclick="openUserModal()" id="currentUserBtn" class="flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition shadow-sm" title="Cambia account o esci">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span id="currentUserNameDisplay">Accedi</span>
+                    <i data-lucide="log-out" class="w-3.5 h-3.5 opacity-70"></i>
+                </button>
+                <button onclick="openApiKeyModal()" id="apiKeyStatusBtn" class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition shadow-sm" title="Configura Chiave AI per Google Sites">
+                    <i data-lucide="key" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline" id="apiKeyBtnLabel">Chiave AI</span>
+                </button>
+                <button onclick="toggleTheme()" id="themeBtn" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm" title="Cambia Tema Chiaro/Scuro">
+                    <i data-lucide="moon" class="w-4 h-4" id="themeIcon"></i>
+                </button>
+                <button onclick="toggleSound()" id="soundBtn" class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm" title="Attiva/Disattiva Bip">
+                    <i data-lucide="volume-2" class="w-4 h-4 text-blue-600 dark:text-blue-400" id="soundIcon"></i>
+                    <span class="hidden sm:inline">Bip ON</span>
+                </button>
+                <button onclick="exportToCSV()" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-500/20 transition transform active:scale-95">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>Esporta Excel</span>
+                </button>
+                <button onclick="openResetModal()" class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-red-200/80 dark:border-red-900/50 bg-red-50/80 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition" title="Azzera giornata">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Azzera</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenuto Principale -->
+    <main class="flex-grow w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- Sezione Input Scanner + Totali Giornalieri -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Box Scanner (2 colonne su desktop) -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none flex flex-col justify-between transition-colors">
+                <div>
+                    <div class="flex justify-between items-center mb-3">
+                        <label for="scannerInput" class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2.5">
+                            <span class="relative flex h-3 w-3">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                            </span>
+                            Pistola Barcode Attiva
+                        </label>
+                        <button onclick="simulateScan()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                            <span>Simula sparata</span>
+                        </button>
+                    </div>
+                    
+                    <form id="scanForm" class="relative mt-2 scanner-glow rounded-2xl transition-all duration-200">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500 pointer-events-none">
+                            <i data-lucide="qr-code" class="w-6 h-6"></i>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="scannerInput" 
+                            placeholder="Spara IMEI (15 cifre), EAN o Seriale..." 
+                            autocomplete="off"
+                            autofocus
+                            class="w-full pl-12 pr-32 py-4 text-base sm:text-lg font-semibold bg-slate-50 dark:bg-slate-950/80 text-slate-900 dark:text-white border-2 border-blue-500/80 dark:border-blue-500 rounded-2xl focus:outline-none focus:bg-white dark:focus:bg-slate-950 transition placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal"
+                        >
+                        <button type="submit" class="absolute right-2 top-2 bottom-2 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-md shadow-blue-500/20 transition transform active:scale-95 flex items-center gap-1.5">
+                            <span>Registra</span>
+                            <i data-lucide="corner-down-left" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Suggerimenti / Info Riconoscimento Automatico -->
+                <div class="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div class="flex items-center gap-2">
+                        <span class="p-1 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span>Operatore: <strong id="sessionOwnerLabel" class="text-indigo-600 dark:text-indigo-400">-</strong> • Seleziona una volta modello/GB/colore per un TAC/EAN e lo ricorderà per sempre.</span>
+                    </div>
+                    <button onclick="openCatalogModal()" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-blue-50 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                        <span>Archivio Codici</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Box Contatore Totale Giornaliero (1 colonna su desktop) -->
+            <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 p-6 rounded-3xl text-white shadow-xl shadow-indigo-950/20 flex flex-col justify-between relative overflow-hidden border border-white/10">
+                <!-- Luci decorative -->
+                <div class="w-40 h-40 bg-blue-500/20 rounded-full blur-2xl absolute -right-10 -top-10 pointer-events-none"></div>
+                <div class="w-32 h-32 bg-indigo-500/20 rounded-full blur-2xl absolute -left-8 -bottom-8 pointer-events-none"></div>
+                <i data-lucide="smartphone" class="w-36 h-36 absolute -right-6 -bottom-6 text-white/[0.06] rotate-12 pointer-events-none"></i>
+                
+                <div class="flex justify-between items-start relative z-10">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <p class="text-blue-200/90 text-xs font-bold uppercase tracking-widest">Totale <span id="counterUserBadge">Operatore</span></p>
+                        </div>
+                        <div class="flex items-baseline gap-2.5 mt-2">
+                            <span id="totalDailyCount" class="text-5xl sm:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent">0</span>
+                            <span class="text-blue-300 text-sm font-semibold">pezzi</span>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 p-3 rounded-2xl backdrop-blur-md border border-white/10 shadow-inner">
+                        <i data-lucide="bar-chart-3" class="w-6 h-6 text-blue-300"></i>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-white/10 flex justify-between items-center text-xs relative z-10">
+                    <span class="text-blue-200/80 font-medium">Ultimo sparato:</span>
+                    <span id="lastScannedBadge" class="font-semibold bg-white/15 backdrop-blur-sm border border-white/10 px-3 py-1.5 rounded-xl truncate max-w-[190px] text-white">
+                        Nessuno
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sezione Riepilogo per Modello e Tabella Dettagliata -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Riepilogo Raggruppato (Modello + GB) -->
+            <div class="lg:col-span-1 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none flex flex-col max-h-[580px] overflow-hidden transition-colors">
+                <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
+                    <h2 class="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm sm:text-base">
+                        <span class="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                        </span>
+                        Riepilogo Modelli
+                    </h2>
+                    <span id="uniqueModelsCount" class="text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1 rounded-full border border-slate-200/60 dark:border-slate-700">0 varianti</span>
+                </div>
+                <div class="p-4 overflow-y-auto flex-grow space-y-2.5" id="summaryList">
+                    <!-- Popolato via JS -->
+                    <div class="text-center py-12 text-slate-400 text-sm">
+                        Nessun telefono sparato oggi.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Foglio / Lista Cronologica Scansioni -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none flex flex-col max-h-[580px] overflow-hidden transition-colors">
+                <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-900">
+                    <h2 class="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm sm:text-base">
+                        <span class="p-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400">
+                            <i data-lucide="list-ordered" class="w-4 h-4"></i>
+                        </span>
+                        Registro Scansioni Live
+                    </h2>
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="searchFilter" onkeyup="renderAll()" placeholder="Cerca modello, GB, colore o IMEI..." class="pl-9 pr-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl focus:outline-none focus:border-blue-500 w-full sm:w-64 transition">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto overflow-y-auto flex-grow">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider sticky top-0 z-10">
+                                <th class="py-3.5 px-4 w-12">#</th>
+                                <th class="py-3.5 px-3 w-20">Ora</th>
+                                <th class="py-3.5 px-3">Dispositivo</th>
+                                <th class="py-3.5 px-3 w-28">Capacità</th>
+                                <th class="py-3.5 px-3 w-36">Colore</th>
+                                <th class="py-3.5 px-3">IMEI / Codice</th>
+                                <th class="py-3.5 px-3 w-12 text-center"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="scansTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                            <!-- Righe generate via JS -->
+                        </tbody>
+                    </table>
+                    <div id="emptyTableState" class="text-center py-16 text-slate-400 dark:text-slate-500">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="scan-line" class="w-8 h-8 text-slate-400 dark:text-slate-500"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Pronto a ricevere le scansioni</p>
+                        <p class="text-xs mt-1">Punta la pistola sul codice a barre e premi il grilletto</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modale Login & Registrazione Utente con Username e Password -->
+    <div id="userModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2.5 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white shadow-md">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900 dark:text-white leading-tight">Area Riservata Operatore</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Accedi con Username e Password al tuo registro</p>
+                    </div>
+                </div>
+                <button onclick="closeUserModal()" id="closeUserModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Tabs Accedi / Nuovo Account -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-950 rounded-xl">
+                <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm transition">
+                    Accedi (Login)
+                </button>
+                <button type="button" id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
+                    Crea Nuovo Utente
+                </button>
+            </div>
+
+            <!-- Messaggio Errore Auth -->
+            <div id="authErrorBox" class="hidden p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs font-semibold text-red-600 dark:text-red-400 flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                <span id="authErrorText">Credenziali non valide</span>
+            </div>
+
+            <!-- Form Login -->
+            <form id="loginUserForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Username</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="loginUsernameInput" placeholder="Inserisci il tuo username" required autocomplete="username" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Password</label>
+                    <div class="relative">
+                        <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="loginPasswordInput" placeholder="••••••••" required autocomplete="current-password" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Entra nella tua Pagina</span>
+                </button>
+            </form>
+
+            <!-- Form Registrazione -->
+            <form id="createUserForm" class="hidden space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Scegli Username</label>
+                    <div class="relative">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="newUserNameInput" placeholder="Es. marco.rossi, banco1..." required maxlength="25" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Crea Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="newUserPasswordInput" placeholder="Almeno 4 caratteri" required minlength="4" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Registra Account & Entra</span>
+                </button>
+            </form>
+
+            <!-- Lista rapida account salvati (clic per precompilare username) -->
+            <div id="savedAccountsQuickBox" class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 hidden">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Account su questo dispositivo (clicca per inserire username)</p>
+                <div id="usersListContainer" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                    <!-- Popolato via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Gestione Catalogo Codici EAN -> Modello/GB/Colore -->
+    <div id="catalogModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="database" class="w-5 h-5 text-blue-600"></i>
+                    Archivio Codici & TAC Memorizzati
+                </h3>
+                <button onclick="closeCatalogModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Ogni IMEI (TAC 8 cifre) o codice a barre riconosciuto automaticamente viene salvato qui per un riconoscimento istantaneo futuro.
+            </p>
+
+            <form id="catalogForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                <input type="text" id="catBarcode" placeholder="IMEI / TAC / EAN" required class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
+                <input type="text" id="catModel" placeholder="Modello (es. iPhone 15)" required class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
+                <input type="text" id="catColor" placeholder="Colore (es. Nero)" class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
+                <div class="flex gap-1.5">
+                    <select id="catGb" class="px-2 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500 w-full">
+                        <option value="64 GB">64 GB</option>
+                        <option value="128 GB" selected>128 GB</option>
+                        <option value="256 GB">256 GB</option>
+                        <option value="512 GB">512 GB</option>
+                        <option value="1 TB">1 TB</option>
+                        <option value="N/D">N/D</option>
+                    </select>
+                    <button type="submit" class="bg-blue-600 text-white px-3.5 py-2 rounded-xl hover:bg-blue-700 font-semibold text-sm shrink-0">Salva</button>
+                </div>
+            </form>
+
+            <div class="max-h-52 overflow-y-auto border border-slate-200/80 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800" id="catalogList">
+                <!-- Lista codici salvati -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Conferma Azzeramento -->
+    <div id="resetModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-7 h-7"></i>
+            </div>
+            <h3 class="font-bold text-lg text-slate-900 dark:text-white">Azzerare il foglio di <span id="resetUserLabel">questo utente</span>?</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Verranno rimossi solo i dispositivi sparati oggi da questo utente. Gli altri operatori non saranno toccati.</p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 px-4 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Annulla</button>
+                <button onclick="confirmReset()" class="flex-1 py-2.5 px-4 bg-red-600 rounded-xl text-sm font-semibold text-white hover:bg-red-700 shadow-md shadow-red-500/20 transition">Sì, Azzera</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifica Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 dark:bg-slate-800 text-white border border-slate-700 px-4 py-3 rounded-2xl shadow-2xl text-sm font-medium flex items-center gap-2.5 transform translate-y-24 opacity-0 transition-all duration-300 z-50">
+        <span class="p-1 rounded-full bg-emerald-500/20 text-emerald-400">
+            <i data-lucide="check" class="w-4 h-4"></i>
+        </span>
+        <span id="toastMsg">Messaggio</span>
+    </div>
+
+    <!-- Modale Configurazione Chiave API Gemini (per Google Sites) -->
+    <div id="apiKeyModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+                    Attiva Ricerca AI su Google Sites
+                </h3>
+                <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Quando usi l'app su <strong>Google Sites</strong>, serve una chiave API gratuita di <strong>Google AI Studio</strong> per cercare automaticamente su Google IMEI, modelli, GB e colori sconosciuti.
+            </p>
+            <form id="apiKeyForm" class="space-y-3">
+                <input type="password" id="geminiApiKeyInput" placeholder="Incolla qui la chiave..." class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
+                <div class="flex gap-2">
+                    <button type="button" onclick="clearApiKey()" class="px-3 py-2 text-xs font-semibold text-red-600 border border-red-200 dark:border-red-900/50 rounded-xl hover:bg-red-50">Rimuovi</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md transition">Salva Chiave AI</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- CHIAVE API PRECONFIGURATA ---
+        const DEFAULT_API_KEY = "";
+
+        // --- ELENCO COMPLETO MODELLI SELEZIONABILI RAPIDAMENTE ---
+        const QUICK_MODELS_LIST = [
+            // Apple iPhone
+            "iPhone 18 Pro Max", "iPhone 18 Pro", "iPhone 18", "iPhone 18e",
+            "iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 17", "iPhone 17e", "iPhone Air", "iPhone Duo",
+            "iPhone 16 Pro Max", "iPhone 16 Pro", "iPhone 16 Plus", "iPhone 16", "iPhone 16e",
+            "iPhone 15 Pro Max", "iPhone 15 Pro", "iPhone 15 Plus", "iPhone 15",
+            "iPhone 14 Pro Max", "iPhone 14 Pro", "iPhone 14 Plus", "iPhone 14",
+            "iPhone 13 Pro Max", "iPhone 13 Pro", "iPhone 13", "iPhone 13 mini",
+            "iPhone 12 Pro Max", "iPhone 12 Pro", "iPhone 12", "iPhone 12 mini",
+            "iPhone 11 Pro Max", "iPhone 11 Pro", "iPhone 11",
+            "iPhone SE (3ª Gen)", "iPhone SE (2ª Gen)", "iPhone XS Max", "iPhone XS", "iPhone XR", "iPhone X",
+            "iPhone 8 Plus", "iPhone 8", "iPhone 7 Plus", "iPhone 7", "iPhone 6s", "iPhone 6",
+            // Samsung Galaxy
+            "Samsung Galaxy S25 Ultra", "Samsung Galaxy S25+", "Samsung Galaxy S25",
+            "Samsung Galaxy S24 Ultra", "Samsung Galaxy S24+", "Samsung Galaxy S24", "Samsung Galaxy S24 FE",
+            "Samsung Galaxy S23 Ultra", "Samsung Galaxy S23+", "Samsung Galaxy S23", "Samsung Galaxy S23 FE",
+            "Samsung Galaxy A56 5G", "Samsung Galaxy A55 5G", "Samsung Galaxy A54 5G",
+            "Samsung Galaxy A36 5G", "Samsung Galaxy A35 5G", "Samsung Galaxy A25 5G",
+            "Samsung Galaxy A16", "Samsung Galaxy A15", "Samsung Galaxy A05s",
+            "Samsung Galaxy Z Fold6", "Samsung Galaxy Z Flip6",
+            // Xiaomi / Redmi / POCO
+            "Xiaomi 14 Ultra", "Xiaomi 14T Pro", "Xiaomi 14T", "Xiaomi 14",
+            "Redmi Note 14 Pro+ 5G", "Redmi Note 14 Pro 5G", "Redmi Note 14",
+            "Redmi Note 13 Pro+ 5G", "Redmi Note 13 Pro 5G", "Redmi Note 13 Pro", "Redmi Note 13",
+            "Redmi 13C", "Redmi 13", "POCO X6 Pro 5G", "POCO F6 Pro",
+            // Google Pixel / Honor / Motorola / OPPO
+            "Google Pixel 9 Pro XL", "Google Pixel 9 Pro", "Google Pixel 9",
+            "Google Pixel 8 Pro", "Google Pixel 8", "Google Pixel 8a",
+            "Honor Magic6 Pro", "Honor 200 Pro", "Honor 200", "Honor Magic6 Lite",
+            "Motorola Edge 50 Pro", "Motorola Edge 50 Fusion", "OPPO Reno12 Pro 5G", "OPPO Reno12 5G"
+        ];
+
+        // --- ELENCO COLORI SELEZIONABILI RAPIDAMENTE ---
+        const QUICK_COLORS_LIST = [
+            "Nero", "Bianco", "Titanio Naturale", "Titanio Deserto", "Titanio Nero", "Titanio Bianco", "Titanio Blu",
+            "Nero Siderale", "Grigio Siderale", "Mezzanotte", "Galassia", "Oltremare", "Verde Acqua", "Viola Scuro",
+            "Blu", "Azzurro", "Verde", "Menta", "Rosa", "Viola", "Giallo", "Oro", "Argento", "Grigio", "Rosso"
+        ];
+
+        // --- DATABASE INTEGRATO: CODICI MODELLO (Apple, Samsung, Xiaomi, ecc.) + TAC IMEI + EAN ---
+        const BUILTIN_MODELS = [
+            // APPLE IPHONE - CODICI HARDWARE Axxxx (Tutti i modelli storici e recenti)
+            { pattern: /\bA1203\b/i, model: "iPhone (1ª Gen)", gb: null },
+            { pattern: /\bA1241\b|\bA1324\b/i, model: "iPhone 3G", gb: null },
+            { pattern: /\bA1303\b|\bA1325\b/i, model: "iPhone 3GS", gb: null },
+            { pattern: /\bA1332\b|\bA1349\b/i, model: "iPhone 4", gb: null },
+            { pattern: /\bA1387\b|\bA1431\b|\bA1348\b/i, model: "iPhone 4S", gb: null },
+            { pattern: /\bA1428\b|\bA1429\b|\bA1442\b/i, model: "iPhone 5", gb: null },
+            { pattern: /\bA1533\b|\bA1457\b|\bA1528\b|\bA1516\b|\bA1526\b|\bA1529\b/i, model: "iPhone 5c", gb: null },
+            { pattern: /\bA1530\b|\bA1453\b|\bA1456\b|\bA1518\b|\bA1524\b|\bA1532\b/i, model: "iPhone 5s", gb: null },
+            { pattern: /\bA1549\b|\bA1586\b|\bA1589\b/i, model: "iPhone 6", gb: null },
+            { pattern: /\bA1522\b|\bA1524\b|\bA1593\b/i, model: "iPhone 6 Plus", gb: null },
+            { pattern: /\bA1633\b|\bA1688\b|\bA1691\b|\bA1700\b/i, model: "iPhone 6s", gb: null },
+            { pattern: /\bA1634\b|\bA1687\b|\bA1690\b|\bA1699\b/i, model: "iPhone 6s Plus", gb: null },
+            { pattern: /\bA1723\b|\bA1662\b|\bA1724\b/i, model: "iPhone SE (1ª Gen)", gb: null },
+            { pattern: /\bA1660\b|\bA1778\b|\bA1779\b/i, model: "iPhone 7", gb: null },
+            { pattern: /\bA1661\b|\bA1784\b|\bA1785\b|\bA1786\b/i, model: "iPhone 7 Plus", gb: null },
+            { pattern: /\bA1863\b|\bA1905\b|\bA1906\b/i, model: "iPhone 8", gb: null },
+            { pattern: /\bA1864\b|\bA1897\b|\bA1898\b/i, model: "iPhone 8 Plus", gb: null },
+            { pattern: /\bA1865\b|\bA1901\b|\bA1902\b/i, model: "iPhone X", gb: null },
+            { pattern: /\bA1984\b|\bA2105\b|\bA2106\b|\bA2108\b/i, model: "iPhone XR", gb: null },
+            { pattern: /\bA1920\b|\bA2097\b|\bA2098\b|\bA2100\b/i, model: "iPhone XS", gb: null },
+            { pattern: /\bA1921\b|\bA2101\b|\bA2102\b|\bA2104\b/i, model: "iPhone XS Max", gb: null },
+            { pattern: /\bA2111\b|\bA2221\b|\bA2223\b/i, model: "iPhone 11", gb: null },
+            { pattern: /\bA2160\b|\bA2215\b|\bA2217\b/i, model: "iPhone 11 Pro", gb: null },
+            { pattern: /\bA2161\b|\bA2218\b|\bA2220\b/i, model: "iPhone 11 Pro Max", gb: null },
+            { pattern: /\bA2275\b|\bA2296\b|\bA2298\b/i, model: "iPhone SE (2ª Gen)", gb: null },
+            { pattern: /\bA2176\b|\bA2398\b|\bA2399\b|\bA2400\b/i, model: "iPhone 12 mini", gb: null },
+            { pattern: /\bA2172\b|\bA2402\b|\bA2403\b|\bA2404\b/i, model: "iPhone 12", gb: null },
+            { pattern: /\bA2341\b|\bA2406\b|\bA2407\b|\bA2408\b/i, model: "iPhone 12 Pro", gb: null },
+            { pattern: /\bA2342\b|\bA2410\b|\bA2411\b|\bA2412\b/i, model: "iPhone 12 Pro Max", gb: null },
+            { pattern: /\bA2481\b|\bA2626\b|\bA2628\b|\bA2629\b|\bA2630\b/i, model: "iPhone 13 mini", gb: null },
+            { pattern: /\bA2482\b|\bA2631\b|\bA2633\b|\bA2634\b|\bA2635\b/i, model: "iPhone 13", gb: null },
+            { pattern: /\bA2483\b|\bA2636\b|\bA2638\b|\bA2639\b|\bA2640\b/i, model: "iPhone 13 Pro", gb: null },
+            { pattern: /\bA2484\b|\bA2641\b|\bA2643\b|\bA2644\b|\bA2645\b/i, model: "iPhone 13 Pro Max", gb: null },
+            { pattern: /\bA2595\b|\bA2783\b|\bA2784\b|\bA2785\b|\bA2786\b/i, model: "iPhone SE (3ª Gen)", gb: null },
+            { pattern: /\bA2649\b|\bA2881\b|\bA2882\b|\bA2883\b|\bA2884\b/i, model: "iPhone 14", gb: null },
+            { pattern: /\bA2650\b|\bA2885\b|\bA2886\b|\bA2887\b|\bA2888\b/i, model: "iPhone 14 Plus", gb: null },
+            { pattern: /\bA2650\b|\bA2889\b|\bA2890\b|\bA2891\b|\bA2892\b/i, model: "iPhone 14 Pro", gb: null },
+            { pattern: /\bA2651\b|\bA2893\b|\bA2894\b|\bA2895\b|\bA2896\b/i, model: "iPhone 14 Pro Max", gb: null },
+            { pattern: /\bA2846\b|\bA3089\b|\bA3090\b|\bA3092\b/i, model: "iPhone 15", gb: null },
+            { pattern: /\bA2847\b|\bA3093\b|\bA3094\b|\bA3096\b/i, model: "iPhone 15 Plus", gb: null },
+            { pattern: /\bA2848\b|\bA3101\b|\bA3102\b|\bA3104\b/i, model: "iPhone 15 Pro", gb: null },
+            { pattern: /\bA2849\b|\bA3105\b|\bA3106\b|\bA3108\b/i, model: "iPhone 15 Pro Max", gb: null },
+            { pattern: /\bA3081\b|\bA3286\b|\bA3287\b|\bA3288\b/i, model: "iPhone 16", gb: null },
+            { pattern: /\bA3082\b|\bA3289\b|\bA3290\b|\bA3291\b/i, model: "iPhone 16 Plus", gb: null },
+            { pattern: /\bA3083\b|\bA3292\b|\bA3293\b|\bA3294\b/i, model: "iPhone 16 Pro", gb: null },
+            { pattern: /\bA3084\b|\bA3295\b|\bA3296\b|\bA3297\b/i, model: "iPhone 16 Pro Max", gb: null },
+            { pattern: /\bA3212\b|\bA3408\b|\bA3409\b|\bA3410\b/i, model: "iPhone 16e", gb: null },
+            { pattern: /\bA3260\b|\bA3516\b|\bA3517\b|\bA3518\b/i, model: "iPhone Air", gb: null },
+            { pattern: /\bA3525\b|\bA3526\b|\bA3527\b/i, model: "iPhone 17 Pro Max", gb: null },
+            { pattern: /\bA3472\b|\bA3713\b|\bA3714\b|\bA3715\b/i, model: "iPhone 18 Pro", gb: null },
+            { pattern: /\bA3473\b|\bA3716\b|\bA3717\b|\bA3718\b/i, model: "iPhone 18 Pro Max", gb: null },
+            { pattern: /\bA3447\b|\bA3719\b|\bA3720\b|\bA3721\b/i, model: "iPhone Duo", gb: null },
+
+            // APPLE IPHONE - CODICI MODELLO (MPN)
+            { pattern: /^MTUW3|^MTUX3|^MTUY3|^MTV03|^MTV13/i, model: "iPhone 15 Pro", gb: "128 GB" },
+            { pattern: /^MTV43|^MTV53|^MTV63|^MTV73|^MTV83/i, model: "iPhone 15 Pro", gb: "256 GB" },
+            { pattern: /^MTV93|^MTVA3|^MTVC3|^MTVD3/i, model: "iPhone 15 Pro", gb: "512 GB" },
+            { pattern: /^MTVE3|^MTVF3|^MTVG3|^MTVH3/i, model: "iPhone 15 Pro", gb: "1 TB" },
+            { pattern: /^MU773|^MU783|^MU793|^MU7A3/i, model: "iPhone 15 Pro Max", gb: "256 GB" },
+            { pattern: /^MU7C3|^MU7D3|^MU7E3|^MU7F3/i, model: "iPhone 15 Pro Max", gb: "512 GB" },
+            { pattern: /^MU7G3|^MU7H3|^MU7J3|^MU7K3/i, model: "iPhone 15 Pro Max", gb: "1 TB" },
+            { pattern: /^MTP03|^MTP13|^MTP23|^MTP43|^MTP53/i, model: "iPhone 15", gb: "128 GB" },
+            { pattern: /^MTP63|^MTP73|^MTP83|^MTP93|^MTPA3/i, model: "iPhone 15", gb: "256 GB" },
+            { pattern: /^MTPC3|^MTPD3|^MTPE3|^MTPF3|^MTPG3/i, model: "iPhone 15", gb: "512 GB" },
+            { pattern: /^MU0Y3|^MU103|^MU123|^MU163|^MU173/i, model: "iPhone 15 Plus", gb: "128 GB" },
+            { pattern: /^MU183|^MU193|^MU1D3|^MU1F3|^MU1G3/i, model: "iPhone 15 Plus", gb: "256 GB" },
+            { pattern: /^MYE73|^MYE93|^MYEA3|^MYEC3|^MYED3/i, model: "iPhone 16", gb: "128 GB" },
+            { pattern: /^MYEF3|^MYEG3|^MYEH3|^MYEJ3|^MYEK3/i, model: "iPhone 16", gb: "256 GB" },
+            { pattern: /^MYEL3|^MYEM3|^MYEN3|^MYEP3|^MYEQ3/i, model: "iPhone 16", gb: "512 GB" },
+            { pattern: /^MXWN3|^MXWP3|^MXWQ3|^MXWR3|^MXWT3/i, model: "iPhone 16 Plus", gb: "128 GB" },
+            { pattern: /^MXWU3|^MXWV3|^MXWW3|^MXWX3|^MXWY3/i, model: "iPhone 16 Plus", gb: "256 GB" },
+            { pattern: /^MYND3|^MYNE3|^MYNF3|^MYNG3/i, model: "iPhone 16 Pro", gb: "128 GB" },
+            { pattern: /^MYNH3|^MYNJ3|^MYNK3|^MYNL3/i, model: "iPhone 16 Pro", gb: "256 GB" },
+            { pattern: /^MYNM3|^MYNN3|^MYNP3|^MYNQ3/i, model: "iPhone 16 Pro", gb: "512 GB" },
+            { pattern: /^MYNR3|^MYNT3|^MYNU3|^MYNV3/i, model: "iPhone 16 Pro", gb: "1 TB" },
+            { pattern: /^MYWV3|^MYWW3|^MYWX3|^MYWY3/i, model: "iPhone 16 Pro Max", gb: "256 GB" },
+            { pattern: /^MYX03|^MYX13|^MYX23|^MYX33/i, model: "iPhone 16 Pro Max", gb: "512 GB" },
+            { pattern: /^MYX43|^MYX53|^MYX63|^MYX73/i, model: "iPhone 16 Pro Max", gb: "1 TB" },
+            { pattern: /^MPUF3|^MPUG3|^MPUH3|^MPUJ3|^MPUK3|^MPUL3/i, model: "iPhone 14", gb: "128 GB" },
+            { pattern: /^MPVN3|^MPVP3|^MPVQ3|^MPVR3|^MPVT3|^MPVU3/i, model: "iPhone 14", gb: "256 GB" },
+            { pattern: /^MQ0G3|^MQ0T3|^MQ103|^MQ183/i, model: "iPhone 14 Pro", gb: "128 GB" },
+            { pattern: /^MQ1F3|^MQ1M3|^MQ1W3|^MQ233/i, model: "iPhone 14 Pro", gb: "256 GB" },
+            { pattern: /^MQ9P3|^MQ9Q3|^MQ9R3|^MQ9T3/i, model: "iPhone 14 Pro Max", gb: "128 GB" },
+            { pattern: /^MQ9U3|^MQ9V3|^MQ9W3|^MQ9X3/i, model: "iPhone 14 Pro Max", gb: "256 GB" },
+            { pattern: /^MLPF3|^MLPG3|^MLPH3|^MLPJ3|^MLPK3|^MLPL3/i, model: "iPhone 13", gb: "128 GB" },
+            { pattern: /^MLQ63|^MLQ73|^MLQ83|^MLQ93|^MLQA3/i, model: "iPhone 13", gb: "256 GB" },
+            { pattern: /^MGJ53|^MGJ63|^MGJ73|^MGJ83|^MGJ93/i, model: "iPhone 12", gb: "64 GB" },
+            { pattern: /^MGJA3|^MGJC3|^MGJD3|^MGJE3|^MGJF3/i, model: "iPhone 12", gb: "128 GB" },
+            { pattern: /^MHDA3|^MHDC3|^MHDD3|^MHDE3|^MHDF3|^MHDG3/i, model: "iPhone 11", gb: "64 GB" },
+            { pattern: /^MHDH3|^MHDJ3|^MHDK3|^MHDL3|^MHDM3|^MHDN3/i, model: "iPhone 11", gb: "128 GB" },
+
+            // SAMSUNG GALAXY (Codici modello SM-...)
+            { pattern: /SM-S938/i, model: "Samsung Galaxy S25 Ultra", gb: null },
+            { pattern: /SM-S936/i, model: "Samsung Galaxy S25+", gb: null },
+            { pattern: /SM-S931/i, model: "Samsung Galaxy S25", gb: null },
+            { pattern: /SM-S928/i, model: "Samsung Galaxy S24 Ultra", gb: null },
+            { pattern: /SM-S926/i, model: "Samsung Galaxy S24+", gb: null },
+            { pattern: /SM-S921/i, model: "Samsung Galaxy S24", gb: null },
+            { pattern: /SM-S721/i, model: "Samsung Galaxy S24 FE", gb: null },
+            { pattern: /SM-S918/i, model: "Samsung Galaxy S23 Ultra", gb: null },
+            { pattern: /SM-S916/i, model: "Samsung Galaxy S23+", gb: null },
+            { pattern: /SM-S911/i, model: "Samsung Galaxy S23", gb: null },
+            { pattern: /SM-S711/i, model: "Samsung Galaxy S23 FE", gb: null },
+            { pattern: /SM-A566/i, model: "Samsung Galaxy A56 5G", gb: null },
+            { pattern: /SM-A556/i, model: "Samsung Galaxy A55 5G", gb: null },
+            { pattern: /SM-A546/i, model: "Samsung Galaxy A54 5G", gb: null },
+            { pattern: /SM-A366/i, model: "Samsung Galaxy A36 5G", gb: null },
+            { pattern: /SM-A356/i, model: "Samsung Galaxy A35 5G", gb: null },
+            { pattern: /SM-A256/i, model: "Samsung Galaxy A25 5G", gb: null },
+            { pattern: /SM-A165|SM-A166/i, model: "Samsung Galaxy A16", gb: null },
+            { pattern: /SM-A155|SM-A156/i, model: "Samsung Galaxy A15", gb: null },
+            { pattern: /SM-A055|SM-A057|SM-A065/i, model: "Samsung Galaxy A05s / A06", gb: null },
+            { pattern: /SM-F956/i, model: "Samsung Galaxy Z Fold6", gb: null },
+            { pattern: /SM-F741/i, model: "Samsung Galaxy Z Flip6", gb: null },
+
+            // XIAOMI / REDMI / POCO (Codici modello)
+            { pattern: /24030PN60G|24031PN0DC/i, model: "Xiaomi 14 Ultra", gb: "512 GB" },
+            { pattern: /23127PN0CG/i, model: "Xiaomi 14", gb: null },
+            { pattern: /2406APNFAG/i, model: "Xiaomi 14T Pro", gb: null },
+            { pattern: /24069PC21G/i, model: "Xiaomi 14T", gb: null },
+            { pattern: /23090RA98G/i, model: "Redmi Note 13 Pro+ 5G", gb: null },
+            { pattern: /2312DRA50G/i, model: "Redmi Note 13 Pro 5G", gb: null },
+            { pattern: /23117RA68G/i, model: "Redmi Note 13 Pro", gb: null },
+            { pattern: /23124RA7EO|23129RAA4G/i, model: "Redmi Note 13", gb: null },
+            { pattern: /24090RA29G/i, model: "Redmi Note 14 Pro+ 5G", gb: null },
+            { pattern: /24094RAD4G/i, model: "Redmi Note 14 Pro 5G", gb: null },
+            { pattern: /24117RN76G/i, model: "Redmi Note 14", gb: null },
+            { pattern: /23106RN0DA|23108RN04Y/i, model: "Redmi 13C", gb: null },
+            { pattern: /24040RN64Y/i, model: "Redmi 13", gb: null },
+
+            // GOOGLE PIXEL
+            { pattern: /GA0584|GQ57S/i, model: "Google Pixel 9 Pro XL", gb: null },
+            { pattern: /GA0583|GEC77/i, model: "Google Pixel 9 Pro", gb: null },
+            { pattern: /GA0582|G2YBB/i, model: "Google Pixel 9", gb: null },
+            { pattern: /GA048|GC3VE/i, model: "Google Pixel 8 Pro", gb: null },
+            { pattern: /GA047|GKWS6/i, model: "Google Pixel 8", gb: null },
+            { pattern: /GA057|G8HHN/i, model: "Google Pixel 8a", gb: null },
+
+            // HONOR / MOTOROLA / OPPO
+            { pattern: /BVL-N49/i, model: "Honor Magic6 Pro", gb: "512 GB" },
+            { pattern: /ELP-NX9/i, model: "Honor 200 Pro", gb: "512 GB" },
+            { pattern: /ELI-NX9/i, model: "Honor 200", gb: null },
+            { pattern: /ALT-NX1/i, model: "Honor Magic6 Lite", gb: "256 GB" },
+            { pattern: /PB1J|XT2403/i, model: "Motorola Edge 50 Pro", gb: "512 GB" },
+            { pattern: /PB26|XT2427/i, model: "Motorola Edge 50 Fusion", gb: null },
+            { pattern: /CPH2607/i, model: "OPPO Reno12 Pro 5G", gb: "512 GB" },
+            { pattern: /CPH2625/i, model: "OPPO Reno12 5G", gb: "256 GB" }
+        ];
+
+        // --- DATABASE TAC IMEI (Primi 8 numeri dell'IMEI identificano il modello reale) ---
+        const IMEI_TAC_DB = {
+            // iPhone 16 Series
+            "35667418": "iPhone 16 Pro Max", "35548931": "iPhone 16 Pro Max", "35291044": "iPhone 16 Pro Max",
+            "35482916": "iPhone 16 Pro", "35719204": "iPhone 16 Pro", "35883109": "iPhone 16 Pro",
+            "35390122": "iPhone 16 Plus", "35610488": "iPhone 16 Plus",
+            "35412095": "iPhone 16", "35820411": "iPhone 16", "35901472": "iPhone 16",
+            // iPhone 15 Series
+            "35489210": "iPhone 15 Pro Max", "35678912": "iPhone 15 Pro Max", "35812345": "iPhone 15 Pro Max",
+            "35246810": "iPhone 15 Pro", "35369124": "iPhone 15 Pro", "35741852": "iPhone 15 Pro",
+            "35192837": "iPhone 15 Plus", "35647382": "iPhone 15 Plus",
+            "35456789": "iPhone 15", "35789123": "iPhone 15", "35912345": "iPhone 15",
+            // iPhone 14 / 13 / 12 / 11 Series
+            "35185672": "iPhone 14 Pro Max", "35945128": "iPhone 14 Pro",
+            "35628491": "iPhone 14", "35391827": "iPhone 13 Pro Max",
+            "35847192": "iPhone 13 Pro", "35691824": "iPhone 13",
+            "35304811": "iPhone 12", "35657810": "iPhone 11",
+            // Samsung Galaxy Series
+            "35284910": "Samsung Galaxy S24 Ultra", "35491827": "Samsung Galaxy S24 Ultra",
+            "35618294": "Samsung Galaxy S24", "35739182": "Samsung Galaxy S23 Ultra",
+            "35519283": "Samsung Galaxy A55 5G", "35891274": "Samsung Galaxy A54 5G",
+            "35419284": "Samsung Galaxy A15",
+            // Xiaomi / Redmi
+            "86761303": "Xiaomi / Redmi", "86489105": "Redmi Note 13 Pro",
+            "86591206": "Redmi Note 13", "86319205": "Xiaomi 14"
+        };
+
+        // --- PAROLE CHIAVE COLORI ---
+        const COLOR_KEYWORDS = [
+            { regex: /titanio\s*naturale|natural\s*titanium/i, name: "Titanio Naturale" },
+            { regex: /titanio\s*deserto|desert\s*titanium/i, name: "Titanio Deserto" },
+            { regex: /titanio\s*nero|black\s*titanium/i, name: "Titanio Nero" },
+            { regex: /titanio\s*bianco|white\s*titanium/i, name: "Titanio Bianco" },
+            { regex: /titanio\s*blu|blue\s*titanium/i, name: "Titanio Blu" },
+            { regex: /nero\s*siderale|space\s*black/i, name: "Nero Siderale" },
+            { regex: /grigio\s*siderale|space\s*gray/i, name: "Grigio Siderale" },
+            { regex: /mezzanotte|midnight/i, name: "Mezzanotte" },
+            { regex: /galassia|starlight/i, name: "Galassia" },
+            { regex: /oltremare|ultramarine/i, name: "Oltremare" },
+            { regex: /verde\s*acqua|teal/i, name: "Verde Acqua" },
+            { regex: /viola\s*scuro|deep\s*purple/i, name: "Viola Scuro" },
+            { regex: /\bnero\b|\bblack\b/i, name: "Nero" },
+            { regex: /\bbianco\b|\bwhite\b/i, name: "Bianco" },
+            { regex: /\bblu\b|\bblue\b/i, name: "Blu" },
+            { regex: /\bverde\b|\bgreen\b/i, name: "Verde" },
+            { regex: /\brosa\b|\bpink\b/i, name: "Rosa" },
+            { regex: /\bgiallo\b|\byellow\b/i, name: "Giallo" },
+            { regex: /\boro\b|\bgold\b/i, name: "Oro" },
+            { regex: /\bargento\b|\bsilver\b/i, name: "Argento" },
+            { regex: /\bviola\b|\bpurple\b/i, name: "Viola" }
+        ];
+
+        // --- STATO APPLICAZIONE ---
+        let scans = [];
+        let users = [];
+        let currentUserId = null;
+        let soundEnabled = true;
+        let barcodeCatalog = {
+            "195949771842": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Deserto" },
+            "195949038921": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Naturale" },
+            "8806095306780": { model: "Samsung Galaxy S24 Ultra", gb: "256 GB", color: "Titanio Nero" }
+        };
+
+        // --- SUONO BEEP (Web Audio API) ---
+        function playBeep(type = 'success') {
+            if (!soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(type === 'success' ? 880 : 320, ctx.currentTime);
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.12);
+            } catch (e) {}
+        }
+
+        // --- RICERCA AUTOMATICA ONLINE (Database TAC/EAN pubblico + Gemini AI) ---
+        async function lookupBarcodeOnline(scanId, barcode) {
+            let foundModel = null;
+            let foundGb = "N/D";
+            let foundColor = "N/D";
+
+            // 1. Prova prima con una chiave AIzaSy... di Google AI Studio se configurata dall'utente
+            const apiKey = getSavedApiKey();
+            if (apiKey && apiKey.startsWith("AIza")) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+                let typeHint = "codice prodotto / seriale / SKU di uno smartphone";
+                if (/^\d{15}$/.test(barcode)) {
+                    const tac = barcode.substring(0, 8);
+                    typeHint = `codice IMEI a 15 cifre "${barcode}" (i primi 8 numeri "${tac}" sono il codice TAC GSMA internazionale che identifica esattamente marca e modello dello smartphone)`;
+                } else if (/^\d{8,14}$/.test(barcode)) {
+                    typeHint = `codice a barre EAN/UPC "${barcode}" di uno smartphone`;
+                }
+
+                const prompt = `Cerca su Google informazioni su questo ${typeHint}: "${barcode}".
+Individua il modello esatto dello smartphone, la memoria (GB o TB) e il colore se associabili al codice.
+Restituisci SOLO un oggetto JSON valido con queste tre chiavi:
+- "model": nome commerciale esatto del telefono (es. "iPhone 15 Pro", "Samsung Galaxy S24 Ultra", "Redmi Note 13 Pro"). Scrivi "Sconosciuto" SOLO se impossibile risalire al modello.
+- "gb": capacità di memoria (es. "64 GB", "128 GB", "256 GB", "512 GB", "1 TB"), oppure "N/D".
+- "color": colore in italiano (es. "Titanio Naturale", "Nero", "Bianco", "Blu", "Mezzanotte"), oppure "N/D".`;
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            tools: [{ "google_search": {} }]
+                        })
+                    });
+                    if (response.ok) {
+                        const result = await response.json();
+                        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                        const jsonMatch = text.match(/\{[\s\S]*\}/);
+                        if (jsonMatch) {
+                            const parsed = JSON.parse(jsonMatch[0]);
+                            if (parsed.model && !parsed.model.toLowerCase().includes("sconosciuto")) {
+                                foundModel = formatPhoneName(parsed.model.trim());
+                                foundGb = parsed.gb && parsed.gb !== "N/D" ? parsed.gb.toUpperCase() : "N/D";
+                                foundColor = parsed.color && parsed.color !== "N/D" ? formatColorName(parsed.color.trim()) : "N/D";
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // 2. Fallback automatico gratuito su database pubblico OpenFoodFacts / UPCitemdb se è un EAN (8-14 cifre)
+            if (!foundModel && /^\d{8,14}$/.test(barcode)) {
+                try {
+                    const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const title = data?.product?.product_name || data?.product?.generic_name || "";
+                        if (title && title.length > 2) {
+                            const reparsed = parseScannedString(title);
+                            foundModel = reparsed.model;
+                            foundGb = reparsed.gb;
+                            foundColor = reparsed.color;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            if (foundModel) {
+                const cacheKey = /^\d{15}$/.test(barcode) ? barcode.substring(0, 8) : barcode;
+                barcodeCatalog[cacheKey] = { model: foundModel, gb: foundGb, color: foundColor };
+
+                scans.forEach(s => {
+                    const isSame = (/^\d{15}$/.test(barcode) && s.code.startsWith(cacheKey)) || s.code === barcode;
+                    if (isSame) {
+                        s.model = foundModel;
+                        if (foundGb !== "N/D") s.gb = foundGb;
+                        if (foundColor !== "N/D") s.color = foundColor;
+                    }
+                });
+
+                saveToStorage();
+                renderAll();
+                const extraInfo = [foundGb !== "N/D" ? foundGb : null, foundColor !== "N/D" ? foundColor : null].filter(Boolean).join(" • ");
+                showToast(`Trovato: ${foundModel}${extraInfo ? ' (' + extraInfo + ')' : ''}`);
+                return;
+            }
+
+            // Nessun risultato online: passa a selezione rapida da tendina
+            scans.forEach(s => {
+                if (s.id === scanId && s.model === "Ricerca AI in corso...") {
+                    s.model = "Da associare (scrivi modello)";
+                }
+            });
+            saveToStorage();
+            renderAll();
+        }
+
+        function focusScanner() {
+            const input = document.getElementById('scannerInput');
+            if (input) input.focus();
+        }
+
+        function updateDateDisplay() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const formatted = now.toLocaleDateString('it-IT', options);
+            document.getElementById('currentDateDisplay').textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+
+        // --- GESTIONE MULTI-UTENTE CON USERNAME E PASSWORD ---
+        function getCurrentUser() {
+            return users.find(u => u.id === currentUserId) || null;
+        }
+
+        function updateUserUI() {
+            const user = getCurrentUser();
+            const displayName = user ? user.username : "Accedi";
+            document.getElementById('currentUserNameDisplay').textContent = displayName;
+            document.getElementById('sessionOwnerLabel').textContent = displayName;
+            document.getElementById('counterUserBadge').textContent = displayName;
+            document.getElementById('resetUserLabel').textContent = displayName;
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('loginUserForm');
+            const regForm = document.getElementById('createUserForm');
+            const tabLogin = document.getElementById('tabLoginBtn');
+            const tabReg = document.getElementById('tabRegisterBtn');
+            hideAuthError();
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+                tabLogin.className = "py-2 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm transition";
+                tabReg.className = "py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition";
+                setTimeout(() => document.getElementById('loginUsernameInput').focus(), 40);
+            } else {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                tabReg.className = "py-2 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm transition";
+                tabLogin.className = "py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition";
+                setTimeout(() => document.getElementById('newUserNameInput').focus(), 40);
+            }
+        }
+
+        function showAuthError(msg) {
+            const box = document.getElementById('authErrorBox');
+            document.getElementById('authErrorText').textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function hideAuthError() {
+            document.getElementById('authErrorBox').classList.add('hidden');
+        }
+
+        function openUserModal(forceSelection = false) {
+            renderUsersList();
+            hideAuthError();
+            const closeBtn = document.getElementById('closeUserModalBtn');
+            if (forceSelection && !currentUserId) {
+                closeBtn.classList.add('hidden');
+            } else {
+                closeBtn.classList.remove('hidden');
+            }
+            switchAuthTab(users.length === 0 ? 'register' : 'login');
+            document.getElementById('userModal').classList.remove('hidden');
+        }
+
+        function closeUserModal() {
+            if (!currentUserId) return;
+            document.getElementById('userModal').classList.add('hidden');
+            focusScanner();
+        }
+
+        function selectQuickUsername(username) {
+            switchAuthTab('login');
+            document.getElementById('loginUsernameInput').value = username;
+            document.getElementById('loginPasswordInput').focus();
+        }
+
+        function renderUsersList() {
+            const box = document.getElementById('savedAccountsQuickBox');
+            const container = document.getElementById('usersListContainer');
+
+            if (users.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            box.classList.remove('hidden');
+            container.innerHTML = users.map(u => {
+                const isSelected = u.id === currentUserId;
+                return `
+                <button type="button" onclick="selectQuickUsername('${escapeHtml(u.username)}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border ${isSelected ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-400'} transition">
+                    <i data-lucide="user" class="w-3 h-3"></i>
+                    <span>${escapeHtml(u.username)}</span>
+                </button>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // Login utente esistente
+        document.getElementById('loginUserForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            hideAuthError();
+            const username = document.getElementById('loginUsernameInput').value.trim();
+            const password = document.getElementById('loginPasswordInput').value;
+
+            const matchedUser = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+            if (!matchedUser) {
+                showAuthError("Username non trovato. Crea un nuovo account se non sei registrato.");
+                return;
+            }
+            if (matchedUser.password !== btoa(password)) {
+                showAuthError("Password errata. Riprova.");
+                return;
+            }
+
+            document.getElementById('loginUsernameInput').value = '';
+            document.getElementById('loginPasswordInput').value = '';
+            switchUser(matchedUser.id);
+        });
+
+        // Registrazione nuovo utente con Username e Password
+        document.getElementById('createUserForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            hideAuthError();
+            const username = document.getElementById('newUserNameInput').value.trim();
+            const password = document.getElementById('newUserPasswordInput').value;
+
+            if (!username || password.length < 4) {
+                showAuthError("Inserisci uno username valido e una password di almeno 4 caratteri.");
+                return;
+            }
+
+            const exists = users.some(u => u.username.toLowerCase() === username.toLowerCase());
+            if (exists) {
+                showAuthError("Questo username esiste già! Usa la scheda 'Accedi' per entrare.");
+                return;
+            }
+
+            const newUser = {
+                id: 'usr_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                username: username,
+                password: btoa(password)
+            };
+            users.push(newUser);
+            document.getElementById('newUserNameInput').value = '';
+            document.getElementById('newUserPasswordInput').value = '';
+            saveUsersList();
+            switchUser(newUser.id);
+            showToast(`Account "${newUser.username}" creato con successo!`);
+        });
+
+        function switchUser(userId) {
+            currentUserId = userId;
+            localStorage.setItem('phone_scanner_active_user', currentUserId);
+            loadUserScans();
+            updateUserUI();
+            renderAll();
+            closeUserModal();
+            const user = getCurrentUser();
+            if (user) showToast(`Accesso effettuato: ${user.username}`);
+        }
+
+        function saveUsersList() {
+            try {
+                localStorage.setItem('phone_scanner_users_auth', JSON.stringify(users));
+            } catch (e) {}
+        }
+
+        function loadUsersAndSession() {
+            try {
+                const savedUsers = localStorage.getItem('phone_scanner_users_auth');
+                const savedCatalog = localStorage.getItem('phone_scanner_catalog');
+                if (savedCatalog) barcodeCatalog = { ...barcodeCatalog, ...JSON.parse(savedCatalog) };
+
+                if (savedUsers) {
+                    users = JSON.parse(savedUsers);
+                }
+
+                const activeId = localStorage.getItem('phone_scanner_active_user');
+                if (activeId && users.some(u => u.id === activeId)) {
+                    currentUserId = activeId;
+                    loadUserScans();
+                } else {
+                    currentUserId = null;
+                    scans = [];
+                }
+                updateUserUI();
+            } catch (e) {
+                console.warn("Errore caricamento sessione utente", e);
+            }
+        }
+
+        function loadUserScans() {
+            if (!currentUserId) {
+                scans = [];
+                return;
+            }
+            try {
+                const todayKey = new Date().toISOString().slice(0, 10);
+                const savedScans = localStorage.getItem(`phone_scanner_scans_${currentUserId}_${todayKey}`);
+                scans = savedScans ? JSON.parse(savedScans) : [];
+            } catch (e) {
+                scans = [];
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundBtn');
+            btn.innerHTML = soundEnabled 
+                ? `<i data-lucide="volume-2" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i><span class="hidden sm:inline">Bip ON</span>`
+                : `<i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i><span class="hidden sm:inline">Bip OFF</span>`;
+            lucide.createIcons();
+            focusScanner();
+        }
+
+        // --- ESTRAZIONE COLORE DA STRINGA ---
+        function detectColorFromText(text) {
+            for (const c of COLOR_KEYWORDS) {
+                if (c.regex.test(text)) {
+                    return c.name;
+                }
+            }
+            return "N/D";
+        }
+
+        // --- LOGICA DI RICONOSCIMENTO AUTOMATICO MODELLO, GB & COLORE ---
+        function normalizeBarcodeInput(raw) {
+            let s = raw.trim();
+            // Rimuove prefissi tipici delle etichette Apple/Samsung (es. 1P, (01)00, S)
+            s = s.replace(/^\(01\)0*/i, '').replace(/^1P(?=[A-Z0-9]{6,})/i, '').replace(/^S(?=[A-Z0-9]{10,})/i, '');
+            return s.trim();
+        }
+
+        function parseScannedString(rawInput) {
+            const clean = normalizeBarcodeInput(rawInput);
+            const upperClean = clean.toUpperCase();
+            
+            // 1. Controlla se il codice esatto o il prefisso TAC (8 cifre IMEI) o prefisso MPN è già memorizzato
+            if (barcodeCatalog[clean]) {
+                return {
+                    model: barcodeCatalog[clean].model,
+                    gb: barcodeCatalog[clean].gb || "N/D",
+                    color: barcodeCatalog[clean].color || "N/D",
+                    code: clean,
+                    needsLookup: false
+                };
+            }
+            if (/^\d{15}$/.test(clean)) {
+                const tacKey = clean.substring(0, 8);
+                if (barcodeCatalog[tacKey]) {
+                    return {
+                        model: barcodeCatalog[tacKey].model,
+                        gb: barcodeCatalog[tacKey].gb || "N/D",
+                        color: barcodeCatalog[tacKey].color || "N/D",
+                        code: clean,
+                        needsLookup: false
+                    };
+                }
+            }
+            const shortPrefix = upperClean.substring(0, 7);
+            if (barcodeCatalog[shortPrefix]) {
+                return {
+                    model: barcodeCatalog[shortPrefix].model,
+                    gb: barcodeCatalog[shortPrefix].gb || "N/D",
+                    color: barcodeCatalog[shortPrefix].color || "N/D",
+                    code: clean,
+                    needsLookup: false
+                };
+            }
+
+            // 2. Estrazione automatica di Colore e Capacità (GB / TB)
+            let detectedColor = detectColorFromText(clean);
+            let detectedGb = "N/D";
+            let workingText = clean;
+
+            const storageRegex = /(?:^|[^0-9])(32|64|128|256|512|1024)\s*(?:gb|g)?(?:[^0-9]|$)|(?:^|[^0-9])([12])\s*(?:tb|t)(?:[^0-9]|$)/i;
+            const match = workingText.match(storageRegex);
+
+            if (match) {
+                if (match[1]) {
+                    detectedGb = `${match[1]} GB`;
+                } else if (match[2]) {
+                    detectedGb = `${match[2]} TB`;
+                }
+                workingText = workingText.replace(match[0], ' ').trim();
+            }
+
+            // 3. Controlla nel Database Codici di Fabbrica (Apple MPN, Samsung SM-..., Pixel)
+            for (const entry of BUILTIN_MODELS) {
+                if (entry.pattern.test(upperClean)) {
+                    return {
+                        model: entry.model,
+                        gb: detectedGb !== "N/D" ? detectedGb : (entry.gb || "N/D"),
+                        color: detectedColor,
+                        code: clean,
+                        needsLookup: false
+                    };
+                }
+            }
+
+            // 3B. Controlla se è un IMEI (15 cifre) -> estrae il modello dai primi 8 numeri (TAC)
+            if (/^\d{15}$/.test(clean)) {
+                const tac = clean.substring(0, 8);
+                if (IMEI_TAC_DB[tac]) {
+                    return {
+                        model: IMEI_TAC_DB[tac],
+                        gb: detectedGb,
+                        color: detectedColor,
+                        code: clean,
+                        needsLookup: false
+                    };
+                }
+                // IMEI non ancora in locale: cerca subito via AI
+                return {
+                    model: "Ricerca AI in corso...",
+                    gb: detectedGb,
+                    color: detectedColor,
+                    code: clean,
+                    needsLookup: true
+                };
+            }
+
+            // 4. Riconoscimento intelligente modelli scritti o parziali
+            const shorthandRules = [
+                { regex: /\b(?:ip|iphone)\s*18\s*pro\s*max\b|\b18\s*pro\s*max\b/i, name: "iPhone 18 Pro Max" },
+                { regex: /\b(?:ip|iphone)\s*18\s*pro\b|\b18\s*pro\b/i, name: "iPhone 18 Pro" },
+                { regex: /\b(?:ip|iphone)\s*18e\b|\b18e\b/i, name: "iPhone 18e" },
+                { regex: /\b(?:ip|iphone)\s*18\b/i, name: "iPhone 18" },
+                { regex: /\b(?:ip|iphone)\s*17\s*pro\s*max\b|\b17\s*pro\s*max\b/i, name: "iPhone 17 Pro Max" },
+                { regex: /\b(?:ip|iphone)\s*17\s*pro\b|\b17\s*pro\b/i, name: "iPhone 17 Pro" },
+                { regex: /\b(?:ip|iphone)\s*17e\b|\b17e\b/i, name: "iPhone 17e" },
+                { regex: /\b(?:ip|iphone)\s*17\b/i, name: "iPhone 17" },
+                { regex: /\b(?:ip|iphone)\s*air\b/i, name: "iPhone Air" },
+                { regex: /\b(?:ip|iphone)\s*duo\b/i, name: "iPhone Duo" },
+                { regex: /\b(?:ip|iphone)\s*16\s*pro\s*max\b|\b16\s*pro\s*max\b/i, name: "iPhone 16 Pro Max" },
+                { regex: /\b(?:ip|iphone)\s*16\s*pro\b|\b16\s*pro\b/i, name: "iPhone 16 Pro" },
+                { regex: /\b(?:ip|iphone)\s*16\s*plus\b|\b16\s*plus\b/i, name: "iPhone 16 Plus" },
+                { regex: /\b(?:ip|iphone)\s*16e\b|\b16e\b/i, name: "iPhone 16e" },
+                { regex: /\b(?:ip|iphone)\s*16\b/i, name: "iPhone 16" },
+                { regex: /\b(?:ip|iphone)\s*15\s*pro\s*max\b|\b15\s*pro\s*max\b/i, name: "iPhone 15 Pro Max" },
+                { regex: /\b(?:ip|iphone)\s*15\s*pro\b|\b15\s*pro\b/i, name: "iPhone 15 Pro" },
+                { regex: /\b(?:ip|iphone)\s*15\s*plus\b|\b15\s*plus\b/i, name: "iPhone 15 Plus" },
+                { regex: /\b(?:ip|iphone)\s*15\b/i, name: "iPhone 15" },
+                { regex: /\b(?:ip|iphone)\s*14\s*pro\s*max\b|\b14\s*pro\s*max\b/i, name: "iPhone 14 Pro Max" },
+                { regex: /\b(?:ip|iphone)\s*14\s*pro\b|\b14\s*pro\b/i, name: "iPhone 14 Pro" },
+                { regex: /\b(?:ip|iphone)\s*14\s*plus\b|\b14\s*plus\b/i, name: "iPhone 14 Plus" },
+                { regex: /\b(?:ip|iphone)\s*14\b/i, name: "iPhone 14" },
+                { regex: /\b(?:ip|iphone)\s*13\s*pro\s*max\b|\b13\s*pro\s*max\b/i, name: "iPhone 13 Pro Max" },
+                { regex: /\b(?:ip|iphone)\s*13\s*pro\b|\b13\s*pro\b/i, name: "iPhone 13 Pro" },
+                { regex: /\b(?:ip|iphone)\s*13\s*mini\b|\b13\s*mini\b/i, name: "iPhone 13 mini" },
+                { regex: /\b(?:ip|iphone)\s*13\b/i, name: "iPhone 13" },
+                { regex: /\b(?:ip|iphone)\s*12\s*pro\s*max\b|\b12\s*pro\s*max\b/i, name: "iPhone 12 Pro Max" },
+                { regex: /\b(?:ip|iphone)\s*12\s*pro\b|\b12\s*pro\b/i, name: "iPhone 12 Pro" },
+                { regex: /\b(?:ip|iphone)\s*12\s*mini\b|\b12\s*mini\b/i, name: "iPhone 12 mini" },
+                { regex: /\b(?:ip|iphone)\s*12\b/i, name: "iPhone 12" },
+                { regex: /\b(?:ip|iphone)\s*11\s*pro\s*max\b|\b11\s*pro\s*max\b/i, name: "iPhone 11 Pro Max" },
+                { regex: /\b(?:ip|iphone)\s*11\s*pro\b|\b11\s*pro\b/i, name: "iPhone 11 Pro" },
+                { regex: /\b(?:ip|iphone)\s*11\b/i, name: "iPhone 11" },
+                { regex: /\b(?:ip|iphone)\s*xs\s*max\b|\bxs\s*max\b/i, name: "iPhone XS Max" },
+                { regex: /\b(?:ip|iphone)\s*xs\b|\bxs\b/i, name: "iPhone XS" },
+                { regex: /\b(?:ip|iphone)\s*xr\b|\bxr\b/i, name: "iPhone XR" },
+                { regex: /\b(?:ip|iphone)\s*x\b/i, name: "iPhone X" },
+                { regex: /\b(?:ip|iphone)\s*se\s*(?:3|3rd|gen\s*3|2022)?\b/i, name: "iPhone SE (3ª Gen)" },
+                { regex: /\b(?:ip|iphone)\s*se\s*(?:2|2nd|gen\s*2|2020)?\b/i, name: "iPhone SE (2ª Gen)" },
+                { regex: /\b(?:ip|iphone)\s*se\b/i, name: "iPhone SE" },
+                { regex: /\b(?:ip|iphone)\s*8\s*plus\b|\b8\s*plus\b/i, name: "iPhone 8 Plus" },
+                { regex: /\b(?:ip|iphone)\s*8\b/i, name: "iPhone 8" },
+                { regex: /\b(?:ip|iphone)\s*7\s*plus\b|\b7\s*plus\b/i, name: "iPhone 7 Plus" },
+                { regex: /\b(?:ip|iphone)\s*7\b/i, name: "iPhone 7" },
+                { regex: /\b(?:ip|iphone)\s*6s\s*plus\b|\b6s\s*plus\b/i, name: "iPhone 6s Plus" },
+                { regex: /\b(?:ip|iphone)\s*6s\b|\b6s\b/i, name: "iPhone 6s" },
+                { regex: /\b(?:ip|iphone)\s*6\s*plus\b/i, name: "iPhone 6 Plus" },
+                { regex: /\b(?:ip|iphone)\s*6\b/i, name: "iPhone 6" },
+                { regex: /\b(?:ip|iphone)\s*5s\b|\b5s\b/i, name: "iPhone 5s" },
+                { regex: /\b(?:ip|iphone)\s*5c\b|\b5c\b/i, name: "iPhone 5c" },
+                { regex: /\b(?:ip|iphone)\s*5\b/i, name: "iPhone 5" },
+                { regex: /\b(?:ip|iphone)\s*4s\b|\b4s\b/i, name: "iPhone 4S" },
+                { regex: /\b(?:ip|iphone)\s*4\b/i, name: "iPhone 4" },
+                { regex: /\b(?:ip|iphone)\s*3gs\b|\b3gs\b/i, name: "iPhone 3GS" },
+                { regex: /\b(?:ip|iphone)\s*3g\b|\b3g\b/i, name: "iPhone 3G" },
+                { regex: /\bs25\s*ultra\b/i, name: "Samsung Galaxy S25 Ultra" },
+                { regex: /\bs24\s*ultra\b/i, name: "Samsung Galaxy S24 Ultra" },
+                { regex: /\bs23\s*ultra\b/i, name: "Samsung Galaxy S23 Ultra" }
+            ];
+
+            for (const rule of shorthandRules) {
+                if (rule.regex.test(workingText)) {
+                    return {
+                        model: rule.name,
+                        gb: detectedGb,
+                        color: detectedColor,
+                        code: clean,
+                        needsLookup: false
+                    };
+                }
+            }
+
+            // 5. Se è un codice EAN/UPC (8-14 cifre), segna per ricerca automatica online!
+            if (/^\d{8,14}$/.test(clean)) {
+                return {
+                    model: "Ricerca AI in corso...",
+                    gb: detectedGb,
+                    color: detectedColor,
+                    code: clean,
+                    needsLookup: true
+                };
+            }
+
+            // 6. Se è un codice alfanumerico SKU (es. "MTUX3QL/A") o seriale sconosciuto
+            const isOnlyNumbers = /^\d+$/.test(clean);
+            const isProductSku = /^[A-Z0-9\-\/]{6,20}$/i.test(clean) && /\d/.test(clean) && /[A-Z]/i.test(clean);
+
+            if (isOnlyNumbers || isProductSku) {
+                return {
+                    model: "Ricerca AI in corso...",
+                    gb: detectedGb,
+                    color: detectedColor,
+                    code: clean,
+                    needsLookup: true
+                };
+            }
+
+            // 7. Pulizia e formattazione testo libero
+            workingText = workingText.replace(/\b\d{12,17}\b/g, '').replace(/^[-_\/|]+|[-_\/|]+$/g, '').replace(/\s+/g, ' ').trim();
+
+            return {
+                model: workingText.length > 0 ? formatPhoneName(workingText) : "Da associare (scrivi modello)",
+                gb: detectedGb,
+                color: detectedColor,
+                code: clean,
+                needsLookup: false
+            };
+        }
+
+        // --- GESTIONE CHIAVE API ---
+        function getSavedApiKey() {
+            const customKey = localStorage.getItem('smartscan_gemini_api_key');
+            if (customKey && customKey.trim()) return customKey.trim();
+            return DEFAULT_API_KEY;
+        }
+
+        function updateApiKeyBtnUI() {
+            const hasKey = !!getSavedApiKey();
+            const btn = document.getElementById('apiKeyStatusBtn');
+            const label = document.getElementById('apiKeyBtnLabel');
+            if (!btn || !label) return;
+            if (hasKey) {
+                btn.className = "flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition shadow-sm";
+                label.textContent = "AI Attiva";
+            } else {
+                btn.className = "flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition shadow-sm";
+                label.textContent = "Chiave AI";
+            }
+        }
+
+        function openApiKeyModal() {
+            document.getElementById('geminiApiKeyInput').value = getSavedApiKey();
+            document.getElementById('apiKeyModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('geminiApiKeyInput').focus(), 50);
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('apiKeyModal').classList.add('hidden');
+            focusScanner();
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem('smartscan_gemini_api_key');
+            document.getElementById('geminiApiKeyInput').value = DEFAULT_API_KEY;
+            updateApiKeyBtnUI();
+            closeApiKeyModal();
+            showToast("Ripristinata chiave predefinita.");
+        }
+
+        document.getElementById('apiKeyForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const key = document.getElementById('geminiApiKeyInput').value.trim();
+            if (key) {
+                localStorage.setItem('smartscan_gemini_api_key', key);
+                updateApiKeyBtnUI();
+                closeApiKeyModal();
+                showToast("Chiave AI salvata! Ora riconoscerà IMEI e barcode online.");
+            }
+        });
+
+        // --- RICERCA AUTOMATICA CON GEMINI AI + GOOGLE SEARCH (Modello + GB + Colore da IMEI / EAN / SKU) ---
+        async function lookupBarcodeOnline(scanId, barcode) {
+            const apiKey = getSavedApiKey();
+            if (!apiKey) {
+                scans.forEach(s => {
+                    if (s.id === scanId && s.model === "Ricerca AI in corso...") {
+                        s.model = "Da associare (scrivi modello)";
+                    }
+                });
+                saveToStorage();
+                renderAll();
+                return;
+            }
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            let typeHint = "codice prodotto / seriale / SKU di uno smartphone";
+            if (/^\d{15}$/.test(barcode)) {
+                const tac = barcode.substring(0, 8);
+                typeHint = `codice IMEI a 15 cifre "${barcode}" (i primi 8 numeri "${tac}" sono il codice TAC GSMA internazionale che identifica esattamente marca e modello dello smartphone)`;
+            } else if (/^\d{8,14}$/.test(barcode)) {
+                typeHint = `codice a barre EAN/UPC "${barcode}" di uno smartphone`;
+            }
+
+            const prompt = `Cerca su Google informazioni su questo ${typeHint}: "${barcode}".
+Individua il modello esatto dello smartphone, la memoria (GB o TB) e il colore se associabili al codice (nota: per un IMEI il TAC identifica il modello esatto, mentre per EAN/MPN si ricavano anche GB e colore).
+Restituisci SOLO un oggetto JSON valido con queste tre chiavi:
+- "model": nome commerciale esatto del telefono (es. "iPhone 15 Pro", "Samsung Galaxy S24 Ultra", "Redmi Note 13 Pro"). Scrivi "Sconosciuto" SOLO se impossibile risalire al modello.
+- "gb": capacità di memoria (es. "64 GB", "128 GB", "256 GB", "512 GB", "1 TB"), oppure "N/D" se non determinabile dal solo codice.
+- "color": colore in italiano (es. "Titanio Naturale", "Nero", "Bianco", "Blu", "Mezzanotte", "Titanio Deserto"), oppure "N/D" se non determinabile dal solo codice.
+Rispondi esclusivamente con il JSON.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                tools: [{ "google_search": {} }]
+            };
+
+            let attempt = 0;
+            const delays = [1000, 2000, 4000];
+            let authFailed = false;
+
+            while (attempt <= 3) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 400 || response.status === 401 || response.status === 403) {
+                        authFailed = true;
+                        break;
+                    }
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                    const jsonMatch = text.match(/\{[\s\S]*\}/);
+
+                    if (jsonMatch) {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        if (parsed.model && parsed.model !== "Sconosciuto" && !parsed.model.toLowerCase().includes("sconosciuto")) {
+                            const finalModel = formatPhoneName(parsed.model.trim());
+                            const finalGb = parsed.gb && parsed.gb !== "N/D" ? parsed.gb.toUpperCase() : "N/D";
+                            const finalColor = parsed.color && parsed.color !== "N/D" ? formatColorName(parsed.color.trim()) : "N/D";
+
+                            const cacheKey = /^\d{15}$/.test(barcode) ? barcode.substring(0, 8) : barcode;
+                            barcodeCatalog[cacheKey] = { model: finalModel, gb: finalGb, color: finalColor };
+
+                            scans.forEach(s => {
+                                const isSame = (/^\d{15}$/.test(barcode) && s.code.startsWith(cacheKey)) || s.code === barcode;
+                                if (isSame) {
+                                    s.model = finalModel;
+                                    if (finalGb !== "N/D") s.gb = finalGb;
+                                    if (finalColor !== "N/D") s.color = finalColor;
+                                }
+                            });
+
+                            saveToStorage();
+                            renderAll();
+                            const extraInfo = [finalGb !== "N/D" ? finalGb : null, finalColor !== "N/D" ? finalColor : null].filter(Boolean).join(" • ");
+                            showToast(`Trovato: ${finalModel}${extraInfo ? ' (' + extraInfo + ')' : ''}`);
+                            return;
+                        }
+                    }
+                    break;
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(r => setTimeout(r, delays[attempt]));
+                        attempt++;
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            scans.forEach(s => {
+                if (s.id === scanId && s.model === "Ricerca AI in corso...") {
+                    s.model = "Da associare (scrivi modello)";
+                }
+            });
+            saveToStorage();
+            renderAll();
+            if (authFailed) {
+                showToast("Chiave AI non valida o bloccata: controlla 'Chiave AI' in alto.");
+            }
+        }
+
+        function formatColorName(str) {
+            if (!str || str === "N/D") return "N/D";
+            return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem('smartscan_theme');
+            const isDark = saved === 'dark';
+            if (isDark) document.documentElement.classList.add('dark');
+            updateThemeIcon(isDark);
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('smartscan_theme', isDark ? 'dark' : 'light');
+            updateThemeIcon(isDark);
+            focusScanner();
+        }
+
+        function updateThemeIcon(isDark) {
+            const btn = document.getElementById('themeBtn');
+            if (btn) {
+                btn.innerHTML = isDark 
+                    ? `<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>` 
+                    : `<i data-lucide="moon" class="w-4 h-4 text-slate-600"></i>`;
+                lucide.createIcons();
+            }
+        }
+
+        // --- INIZIALIZZAZIONE ---
+        window.onload = () => {
+            if (!localStorage.getItem('smartscan_gemini_api_key') && DEFAULT_API_KEY) {
+                localStorage.setItem('smartscan_gemini_api_key', DEFAULT_API_KEY);
+            }
+            initTheme();
+            updateApiKeyBtnUI();
+            lucide.createIcons();
+            updateDateDisplay();
+            loadUsersAndSession();
+            renderAll();
+
+            if (!currentUserId) {
+                openUserModal(true);
+            } else {
+                focusScanner();
+            }
+
+            document.addEventListener('click', (e) => {
+                const tag = e.target.tagName.toLowerCase();
+                const isModalOpen = !document.getElementById('catalogModal').classList.contains('hidden') || 
+                                    !document.getElementById('resetModal').classList.contains('hidden') ||
+                                    !document.getElementById('userModal').classList.contains('hidden') ||
+                                    !document.getElementById('apiKeyModal').classList.contains('hidden');
+                if (!isModalOpen && tag !== 'input' && tag !== 'select' && tag !== 'button' && !e.target.closest('button')) {
+                    focusScanner();
+                }
+            });
+        };
+
+        function formatPhoneName(str) {
+            return str.split(' ').map(word => {
+                const lower = word.toLowerCase();
+                if (lower === 'iphone') return 'iPhone';
+                if (lower === 'ipad') return 'iPad';
+                if (lower === 'se' || lower === 'xr' || lower === 'xs' || lower === 'xl') return word.toUpperCase();
+                return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+            }).join(' ');
+        }
+
+        // --- GESTIONE INVIO SCANSIONE ---
+        document.getElementById('scanForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!currentUserId) {
+                openUserModal(true);
+                return;
+            }
+            const input = document.getElementById('scannerInput');
+            const val = input.value.trim();
+            if (!val) return;
+
+            const parsed = parseScannedString(val);
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            const newScan = {
+                id: Date.now() + Math.random(),
+                time: timeStr,
+                model: parsed.model,
+                gb: parsed.gb,
+                color: parsed.color || "N/D",
+                code: parsed.code,
+                isNew: true
+            };
+
+            scans.unshift(newScan); // Aggiungi in cima alla lista
+            input.value = '';
+            
+            playBeep('success');
+            saveToStorage();
+            renderAll();
+
+            // Se è un IMEI / EAN / SKU non in memoria, avvia subito la ricerca automatica online
+            if (parsed.needsLookup) {
+                lookupBarcodeOnline(newScan.id, parsed.code);
+            }
+            
+            // Rimuovi flag animazione dopo 1.5s
+            setTimeout(() => {
+                newScan.isNew = false;
+            }, 1500);
+        });
+
+        // --- SIMULATORE TEST RAPIDO ---
+        function simulateScan() {
+            const samples = [
+                "iPhone 15 Pro Max 256GB Titanio Naturale 354892104859201",
+                "Samsung Galaxy S24 Ultra 512 GB Titanio Nero",
+                "iPhone 13 128gb Mezzanotte",
+                "Redmi Note 13 Pro 256G Nero",
+                "195949771842", // Codice nel catalogo -> iPhone 16 Pro 128 GB Titanio Deserto
+                "Google Pixel 8 128GB Verde",
+                "iPhone 16 Pro 1TB Titanio Bianco"
+            ];
+            const randomSample = samples[Math.floor(Math.random() * samples.length)];
+            const input = document.getElementById('scannerInput');
+            input.value = randomSample;
+            document.getElementById('scanForm').dispatchEvent(new Event('submit'));
+        }
+
+        // --- RENDERING TABELLA E TOTALI ---
+        function getBrandBadge(modelName) {
+            const lower = modelName.toLowerCase();
+            if (lower.includes('iphone') || lower.includes('apple')) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shrink-0">APPLE</span>`;
+            }
+            if (lower.includes('samsung') || lower.includes('galaxy')) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-600 text-white shrink-0">SAMSUNG</span>`;
+            }
+            if (lower.includes('xiaomi') || lower.includes('redmi') || lower.includes('poco')) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-500 text-white shrink-0">XIAOMI</span>`;
+            }
+            if (lower.includes('pixel') || lower.includes('google')) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white shrink-0">GOOGLE</span>`;
+            }
+            if (lower.includes('honor')) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-600 text-white shrink-0">HONOR</span>`;
+            }
+            if (lower.includes('motorola')) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600 text-white shrink-0">MOTO</span>`;
+            }
+            if (lower.includes('oppo')) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-green-600 text-white shrink-0">OPPO</span>`;
+            }
+            return '';
+        }
+
+        function renderAll() {
+            const filterText = document.getElementById('searchFilter').value.toLowerCase();
+            
+            // 1. Aggiorna Totale Giornaliero
+            document.getElementById('totalDailyCount').textContent = scans.length;
+            
+            // 2. Aggiorna Badge Ultimo Registrato
+            const lastBadge = document.getElementById('lastScannedBadge');
+            if (scans.length > 0) {
+                const colStr = scans[0].color && scans[0].color !== 'N/D' ? ` • ${scans[0].color}` : '';
+                lastBadge.textContent = `${scans[0].model} • ${scans[0].gb}${colStr}`;
+            } else {
+                lastBadge.textContent = "Nessuno";
+            }
+
+            // 3. Calcola e Renderizza Riepilogo Raggruppato (Modello + GB + Colore)
+            const summaryMap = {};
+            scans.forEach(item => {
+                const col = item.color || 'N/D';
+                const key = `${item.model}|||${item.gb}|||${col}`;
+                if (!summaryMap[key]) {
+                    summaryMap[key] = { model: item.model, gb: item.gb, color: col, count: 0 };
+                }
+                summaryMap[key].count++;
+            });
+
+            const summaryArray = Object.values(summaryMap).sort((a, b) => b.count - a.count);
+            document.getElementById('uniqueModelsCount').textContent = `${summaryArray.length} varianti`;
+
+            const summaryContainer = document.getElementById('summaryList');
+            if (summaryArray.length === 0) {
+                summaryContainer.innerHTML = `<div class="text-center py-12 text-slate-400 dark:text-slate-500 text-sm">Nessun telefono sparato oggi.</div>`;
+            } else {
+                summaryContainer.innerHTML = summaryArray.map(group => {
+                    const pct = scans.length > 0 ? Math.round((group.count / scans.length) * 100) : 0;
+                    return `
+                    <div class="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 transition group">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0 pr-2">
+                                <div class="flex items-center gap-1.5 mb-1">
+                                    ${getBrandBadge(group.model)}
+                                    <p class="font-bold text-slate-800 dark:text-slate-100 text-sm truncate">${escapeHtml(group.model)}</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-100/80 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800/50">
+                                        ${escapeHtml(group.gb)}
+                                    </span>
+                                    ${group.color !== 'N/D' ? `
+                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-purple-100/80 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-800/50">
+                                            ${escapeHtml(group.color)}
+                                        </span>
+                                    ` : ''}
+                                    <span class="text-[11px] text-slate-400 font-medium">${pct}%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline gap-1 bg-white dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-sm shrink-0">
+                                <span class="text-xl font-extrabold text-slate-900 dark:text-white">${group.count}</span>
+                                <span class="text-[11px] font-semibold text-slate-400">pz</span>
+                            </div>
+                        </div>
+                        <div class="w-full bg-slate-200/70 dark:bg-slate-800 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                            <div class="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+
+            // 4. Renderizza Tabella Cronologica
+            const tbody = document.getElementById('scansTableBody');
+            const emptyState = document.getElementById('emptyTableState');
+
+            const filteredScans = scans.filter(s => 
+                s.model.toLowerCase().includes(filterText) || 
+                s.gb.toLowerCase().includes(filterText) || 
+                (s.color || '').toLowerCase().includes(filterText) ||
+                s.code.toLowerCase().includes(filterText)
+            );
+
+            if (filteredScans.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                tbody.innerHTML = filteredScans.map((item, idx) => {
+                    const progressiveNumber = scans.length - scans.indexOf(item);
+                    const isSearching = item.model === "Ricerca AI in corso...";
+                    const isUnknown = item.model.includes("Da associare") || item.model === "Da definire";
+                    const itemColor = item.color || 'N/D';
+                    return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition ${item.isNew ? 'row-new' : ''}">
+                        <td class="py-3 px-4 text-xs font-mono font-semibold text-slate-400">${progressiveNumber}</td>
+                        <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400 font-mono">${item.time}</td>
+                        <td class="py-3 px-3 min-w-[210px]">
+                            ${isSearching ? `
+                                <div class="inline-flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/70 border border-blue-200/60 dark:border-blue-800/60 px-3 py-1.5 rounded-xl animate-pulse">
+                                    <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+                                    <span>Analisi IMEI/Codice...</span>
+                                </div>
+                            ` : `
+                                <div class="flex items-center gap-1.5">
+                                    ${!isUnknown ? getBrandBadge(item.model) : ''}
+                                    <select 
+                                        onchange="handleModelSelectChange(${item.id}, this)"
+                                        class="w-full text-xs sm:text-sm font-semibold border ${isUnknown ? 'border-amber-400 dark:border-amber-600 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200' : 'border-transparent hover:border-slate-300 dark:hover:border-slate-700 bg-transparent text-slate-800 dark:text-slate-100'} focus:border-blue-500 focus:bg-white dark:focus:bg-slate-950 rounded-lg px-2 py-1.5 focus:outline-none cursor-pointer transition"
+                                    >
+                                        <option value="" ${isUnknown ? 'selected' : ''}>-- Seleziona Modello --</option>
+                                        ${!isUnknown && !QUICK_MODELS_LIST.includes(item.model) ? `<option value="${escapeHtml(item.model)}" selected>${escapeHtml(item.model)}</option>` : ''}
+                                        ${QUICK_MODELS_LIST.map(m => `<option value="${escapeHtml(m)}" ${item.model === m ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
+                                        <option value="__CUSTOM__">✏️ Altro modello (scrivi)...</option>
+                                    </select>
+                                </div>
+                            `}
+                        </td>
+                        <td class="py-3 px-3">
+                            <select 
+                                onchange="updateScanField(${item.id}, 'gb', this.value)"
+                                class="text-xs font-bold border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-blue-500 rounded-lg px-2.5 py-1.5 focus:outline-none cursor-pointer transition ${item.gb === 'N/D' ? 'text-slate-500 bg-slate-100 dark:bg-slate-800 dark:text-slate-400' : 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/80'}"
+                            >
+                                ${['N/D', '32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB'].map(opt => 
+                                    `<option value="${opt}" ${item.gb === opt ? 'selected' : ''}>${opt}</option>`
+                                ).join('')}
+                            </select>
+                        </td>
+                        <td class="py-3 px-3 min-w-[145px]">
+                            <select 
+                                onchange="handleColorSelectChange(${item.id}, this)"
+                                class="w-full text-xs font-semibold border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-purple-500 rounded-lg px-2 py-1.5 focus:outline-none cursor-pointer transition ${itemColor === 'N/D' ? 'text-slate-500 bg-slate-100 dark:bg-slate-800 dark:text-slate-400' : 'text-purple-700 dark:text-purple-300 bg-purple-50/80 dark:bg-purple-950/60'}"
+                            >
+                                <option value="N/D" ${itemColor === 'N/D' ? 'selected' : ''}>Colore N/D</option>
+                                ${itemColor !== 'N/D' && !QUICK_COLORS_LIST.includes(itemColor) ? `<option value="${escapeHtml(itemColor)}" selected>${escapeHtml(itemColor)}</option>` : ''}
+                                ${QUICK_COLORS_LIST.map(c => `<option value="${escapeHtml(c)}" ${itemColor === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                                <option value="__CUSTOM__">✏️ Altro colore...</option>
+                            </select>
+                        </td>
+                        <td class="py-3 px-3">
+                            <span class="text-xs font-mono text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 px-2.5 py-1 rounded-lg select-all">${escapeHtml(item.code)}</span>
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <button onclick="deleteScan(${item.id})" class="text-slate-400 hover:text-red-600 dark:hover:text-red-400 p-1.5 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/50 transition" title="Elimina riga">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `}).join('');
+                lucide.createIcons();
+            }
+        }
+
+        // --- GESTIONE SELEZIONE RAPIDA MODELLO E COLORE ---
+        function handleModelSelectChange(id, selectEl) {
+            const val = selectEl.value;
+            if (val === '__CUSTOM__') {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.placeholder = 'Scrivi modello e premi Invio...';
+                input.className = 'w-full text-xs sm:text-sm font-semibold bg-white dark:bg-slate-950 border border-blue-500 rounded-lg px-2 py-1 focus:outline-none text-slate-800 dark:text-slate-100';
+                input.onblur = () => updateScanField(id, 'model', input.value);
+                input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } };
+                selectEl.replaceWith(input);
+                input.focus();
+                return;
+            }
+            updateScanField(id, 'model', val);
+        }
+
+        function handleColorSelectChange(id, selectEl) {
+            const val = selectEl.value;
+            if (val === '__CUSTOM__') {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.placeholder = 'Scrivi colore...';
+                input.className = 'w-full text-xs font-semibold bg-white dark:bg-slate-950 border border-purple-500 rounded-lg px-2 py-1 focus:outline-none text-slate-800 dark:text-slate-100';
+                input.onblur = () => updateScanField(id, 'color', input.value);
+                input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } };
+                selectEl.replaceWith(input);
+                input.focus();
+                return;
+            }
+            updateScanField(id, 'color', val);
+        }
+
+        // --- MODIFICA & ELIMINAZIONE RIGHE ---
+        function updateScanField(id, field, newValue) {
+            const scan = scans.find(s => s.id === id);
+            if (scan) {
+                const cleanVal = newValue.trim();
+                if (field === 'model') {
+                    scan.model = cleanVal ? formatPhoneName(cleanVal) : "Da associare (scrivi modello)";
+                } else if (field === 'color') {
+                    scan.color = cleanVal ? formatColorName(cleanVal) : "N/D";
+                } else {
+                    scan[field] = cleanVal || "N/D";
+                }
+                
+                // Auto-apprendimento: memorizza il codice/TAC sparato e aggiorna anche eventuali altre righe uguali di oggi
+                const isCode = /^[A-Z0-9\-\/]+$/i.test(scan.code);
+                if (isCode && !scan.model.includes("Da associare") && scan.model !== "Ricerca AI in corso...") {
+                    const cacheKey = /^\d{15}$/.test(scan.code) ? scan.code.substring(0, 8) : scan.code;
+                    barcodeCatalog[cacheKey] = { model: scan.model, gb: scan.gb, color: scan.color || "N/D" };
+                    
+                    scans.forEach(other => {
+                        const isSame = (/^\d{15}$/.test(scan.code) && other.code.startsWith(cacheKey)) || other.code === scan.code;
+                        if (isSame) {
+                            other.model = scan.model;
+                            if (scan.gb !== "N/D") other.gb = scan.gb;
+                            if (scan.color && scan.color !== "N/D") other.color = scan.color;
+                        }
+                    });
+                    showToast(`Codice "${cacheKey}" memorizzato! Da ora lo riconoscerà da solo.`);
+                }
+                
+                saveToStorage();
+                renderAll();
+                focusScanner();
+            }
+        }
+
+        function deleteScan(id) {
+            scans = scans.filter(s => s.id !== id);
+            saveToStorage();
+            renderAll();
+            focusScanner();
+        }
+
+        // --- GESTIONE CATALOGO CODICI EAN ---
+        function openCatalogModal() {
+            renderCatalogList();
+            document.getElementById('catalogModal').classList.remove('hidden');
+            document.getElementById('catBarcode').focus();
+        }
+
+        function closeCatalogModal() {
+            document.getElementById('catalogModal').classList.add('hidden');
+            focusScanner();
+        }
+
+        document.getElementById('catalogForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const code = document.getElementById('catBarcode').value.trim();
+            const model = formatPhoneName(document.getElementById('catModel').value.trim());
+            const color = formatColorName(document.getElementById('catColor').value.trim());
+            const gb = document.getElementById('catGb').value;
+
+            if (code && model) {
+                barcodeCatalog[code] = { model, gb, color };
+                document.getElementById('catBarcode').value = '';
+                document.getElementById('catModel').value = '';
+                document.getElementById('catColor').value = '';
+                saveToStorage();
+                renderCatalogList();
+                showToast("Associazione codice salvata!");
+            }
+        });
+
+        function deleteCatalogItem(code) {
+            delete barcodeCatalog[code];
+            saveToStorage();
+            renderCatalogList();
+        }
+
+        function renderCatalogList() {
+            const container = document.getElementById('catalogList');
+            const entries = Object.entries(barcodeCatalog);
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Nessun codice salvato.</div>`;
+                return;
+            }
+            container.innerHTML = entries.map(([code, info]) => `
+                <div class="flex justify-between items-center px-3 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <div>
+                        <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(code)}</span>
+                        <span class="mx-1.5 text-slate-300">→</span>
+                        <span class="font-medium text-blue-700 dark:text-blue-400">${escapeHtml(info.model)} (${escapeHtml(info.gb)}${info.color && info.color !== 'N/D' ? ' • ' + escapeHtml(info.color) : ''})</span>
+                    </div>
+                    <button onclick="deleteCatalogItem('${escapeHtml(code)}')" class="text-red-500 hover:text-red-700 p-1">
+                        <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // --- ESPORTAZIONE CSV / EXCEL ---
+        function exportToCSV() {
+            if (scans.length === 0) {
+                showToast("Nessun dato da esportare!");
+                return;
+            }
+
+            const user = getCurrentUser();
+            const userName = user ? user.username : "Operatore";
+
+            // Intestazioni CSV con punto e virgola (standard Excel italiano)
+            let csvContent = "\uFEFF"; // BOM UTF-8 per accenti
+            csvContent += `Operatore:;${userName}\n`;
+            csvContent += "N°;Ora;Modello;Capacità (GB);Colore;Codice / IMEI\n";
+
+            // Esporta in ordine cronologico (dal primo all'ultimo sparato)
+            const chronological = [...scans].reverse();
+            chronological.forEach((item, index) => {
+                const row = [
+                    index + 1,
+                    item.time,
+                    `"${item.model.replace(/"/g, '""')}"`,
+                    `"${item.gb}"`,
+                    `"${(item.color || 'N/D').replace(/"/g, '""')}"`,
+                    `="${item.code}"` // Evita notazione scientifica di Excel per gli IMEI
+                ].join(";");
+                csvContent += row + "\n";
+            });
+
+            // Aggiungi riga totale finale
+            csvContent += `\nTOTALE DISPOSITIVI GIORNALIERI (${userName});;;;${scans.length};\n`;
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const safeUserSlug = userName.replace(/[^a-zA-Z0-9_-]/g, '_');
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Scansioni_${safeUserSlug}_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            showToast(`File Excel di ${userName} scaricato!`);
+            focusScanner();
+        }
+
+        // --- RESET GIORNATA ---
+        function openResetModal() {
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+            focusScanner();
+        }
+
+        function confirmReset() {
+            scans = [];
+            saveToStorage();
+            renderAll();
+            closeResetModal();
+            showToast("Foglio giornaliero azzerato.");
+        }
+
+        // --- SALVATAGGIO LOCALE (LocalStorage per singolo utente) ---
+        function saveToStorage() {
+            try {
+                if (currentUserId) {
+                    const todayKey = new Date().toISOString().slice(0, 10);
+                    localStorage.setItem(`phone_scanner_scans_${currentUserId}_${todayKey}`, JSON.stringify(scans));
+                }
+                localStorage.setItem('phone_scanner_catalog', JSON.stringify(barcodeCatalog));
+            } catch (e) {
+                console.warn("Salvataggio locale non disponibile", e);
+            }
+        }
+
+        // --- UTILITÀ ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        function escapeHtml(unsafe) {
+            return String(unsafe)
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>

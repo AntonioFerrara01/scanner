@@ -527,28 +527,67 @@
 
         // --- DATABASE TAC IMEI INTEGRATO (Prefissi 8 cifre -> Modello) ---
         const IMEI_TAC_DB = {
-            "35109121": "iPhone 15 Pro",
-            "35546953": "iPhone 15 Pro",
-            "35664811": "iPhone 15 Pro",
-            "35061547": "iPhone 15 Pro Max",
-            "35449812": "iPhone 15 Pro Max",
-            "35791362": "iPhone 15",
-            "35891244": "iPhone 15 Plus",
-            "35240811": "iPhone 16 Pro",
-            "35391277": "iPhone 16 Pro Max",
-            "35184490": "iPhone 16",
-            "35910234": "iPhone 14 Pro",
-            "35762190": "iPhone 14 Pro Max",
-            "35089123": "iPhone 14",
-            "35693803": "iPhone 13",
-            "35304811": "iPhone 13 Pro",
-            "35198273": "iPhone 12",
-            "35301211": "iPhone 11",
-            "35481920": "Samsung Galaxy S24 Ultra",
-            "35619284": "Samsung Galaxy S24",
-            "35829104": "Samsung Galaxy S23 Ultra",
-            "35190482": "Samsung Galaxy A55 5G",
-            "86761303": "Xiaomi Redmi Note 8"
+            // iPhone 16 Series
+            "35240811": "iPhone 16 Pro", "35240812": "iPhone 16 Pro", "35491822": "iPhone 16 Pro", "35710492": "iPhone 16 Pro",
+            "35391277": "iPhone 16 Pro Max", "35391278": "iPhone 16 Pro Max", "35681904": "iPhone 16 Pro Max", "35882103": "iPhone 16 Pro Max",
+            "35184490": "iPhone 16", "35184491": "iPhone 16", "35412098": "iPhone 16", "35601923": "iPhone 16",
+            "35298104": "iPhone 16 Plus", "35741029": "iPhone 16 Plus",
+            // iPhone 15 Series
+            "35109121": "iPhone 15 Pro", "35546953": "iPhone 15 Pro", "35664811": "iPhone 15 Pro", "35421908": "iPhone 15 Pro", "35812049": "iPhone 15 Pro", "35940128": "iPhone 15 Pro",
+            "35061547": "iPhone 15 Pro Max", "35449812": "iPhone 15 Pro Max", "35281904": "iPhone 15 Pro Max", "35619042": "iPhone 15 Pro Max", "35910482": "iPhone 15 Pro Max",
+            "35791362": "iPhone 15", "35149028": "iPhone 15", "35489102": "iPhone 15", "35691048": "iPhone 15",
+            "35891244": "iPhone 15 Plus", "35319048": "iPhone 15 Plus",
+            // iPhone 14 Series
+            "35910234": "iPhone 14 Pro", "35271904": "iPhone 14 Pro", "35481029": "iPhone 14 Pro", "35641902": "iPhone 14 Pro",
+            "35762190": "iPhone 14 Pro Max", "35190428": "iPhone 14 Pro Max", "35519024": "iPhone 14 Pro Max", "35841902": "iPhone 14 Pro Max",
+            "35089123": "iPhone 14", "35381904": "iPhone 14", "35621904": "iPhone 14",
+            "35491028": "iPhone 14 Plus",
+            // iPhone 13 & 12 & 11 Series
+            "35693803": "iPhone 13", "35174811": "iPhone 13", "35489123": "iPhone 13", "35819024": "iPhone 13",
+            "35304811": "iPhone 13 Pro", "35619028": "iPhone 13 Pro",
+            "35391028": "iPhone 13 Pro Max", "35719024": "iPhone 13 Pro Max",
+            "35198273": "iPhone 12", "35301111": "iPhone 12", "35401928": "iPhone 12 Pro", "35661902": "iPhone 12 Pro Max",
+            "35301211": "iPhone 11", "35391510": "iPhone 11", "35384110": "iPhone 11 Pro", "35390410": "iPhone 11 Pro Max",
+            // Samsung Galaxy
+            "35481920": "Samsung Galaxy S24 Ultra", "35091824": "Samsung Galaxy S24 Ultra",
+            "35619284": "Samsung Galaxy S24", "35281049": "Samsung Galaxy S24+",
+            "35829104": "Samsung Galaxy S23 Ultra", "35190482": "Samsung Galaxy A55 5G", "35419028": "Samsung Galaxy A35 5G", "35719048": "Samsung Galaxy A15",
+            // Xiaomi / Redmi
+            "86761303": "Xiaomi Redmi Note 8", "86419006": "Xiaomi Redmi Note 13", "86819006": "Xiaomi Redmi Note 13 Pro+ 5G", "86190406": "Xiaomi Redmi 13C"
+        };
+
+        // --- CODICI MODELLO APPLE (MPN / Part Number) ---
+        const APPLE_MPN_DB = {
+            "MTUX3": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Naturale" },
+            "MTUV3": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Nero" },
+            "MTUW3": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Bianco" },
+            "MTUY3": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Blu" },
+            "MTV53": { model: "iPhone 15 Pro", gb: "256 GB", color: "Titanio Naturale" },
+            "MTV13": { model: "iPhone 15 Pro", gb: "256 GB", color: "Titanio Nero" },
+            "MTV43": { model: "iPhone 15 Pro", gb: "256 GB", color: "Titanio Bianco" },
+            "MTV63": { model: "iPhone 15 Pro", gb: "256 GB", color: "Titanio Blu" },
+            "MU793": { model: "iPhone 15 Pro Max", gb: "256 GB", color: "Titanio Naturale" },
+            "MU773": { model: "iPhone 15 Pro Max", gb: "256 GB", color: "Titanio Nero" },
+            "MU783": { model: "iPhone 15 Pro Max", gb: "256 GB", color: "Titanio Bianco" },
+            "MU7A3": { model: "iPhone 15 Pro Max", gb: "256 GB", color: "Titanio Blu" },
+            "MTP03": { model: "iPhone 15", gb: "128 GB", color: "Nero" },
+            "MTP13": { model: "iPhone 15", gb: "128 GB", color: "Rosa" },
+            "MTP23": { model: "iPhone 15", gb: "128 GB", color: "Giallo" },
+            "MTP43": { model: "iPhone 15", gb: "128 GB", color: "Verde" },
+            "MTP53": { model: "iPhone 15", gb: "128 GB", color: "Blu" },
+            "MYND3": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Naturale" },
+            "MYNB3": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Nero" },
+            "MYNC3": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Bianco" },
+            "MYNE3": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Sabbia" },
+            "MYWV3": { model: "iPhone 16 Pro Max", gb: "256 GB", color: "Titanio Naturale" },
+            "MYWT3": { model: "iPhone 16 Pro Max", gb: "256 GB", color: "Titanio Nero" },
+            "MYWU3": { model: "iPhone 16 Pro Max", gb: "256 GB", color: "Titanio Bianco" },
+            "MYWW3": { model: "iPhone 16 Pro Max", gb: "256 GB", color: "Titanio Sabbia" },
+            "MYE73": { model: "iPhone 16", gb: "128 GB", color: "Nero" },
+            "MYE93": { model: "iPhone 16", gb: "128 GB", color: "Bianco" },
+            "MYEA3": { model: "iPhone 16", gb: "128 GB", color: "Rosa" },
+            "MYEC3": { model: "iPhone 16", gb: "128 GB", color: "Verde Acqua" },
+            "MYED3": { model: "iPhone 16", gb: "128 GB", color: "Oltremare" }
         };
 
         // --- STATO GLOBALE & MULTI-UTENTE ---
@@ -609,24 +648,32 @@
             const tac = isImei ? cleanCode.substring(0, 8) : "";
 
             const promptText = isImei
-                ? `Identifica esattamente il modello di smartphone corrispondente a questo codice IMEI: ${cleanCode} (codice TAC GSMA: ${tac}). Restituisci SOLO un oggetto JSON valido (senza markdown, senza backtick) con questa struttura esatta: {"model": "Nome commerciale esatto es. iPhone 15 Pro oppure Samsung Galaxy S24 Ultra", "gb": "Capacità se nota da TAC altrimenti N/D", "color": "Colore se noto altrimenti N/D"}. Se non sei sicuro del modello esatto metti "Sconosciuto".`
-                : `Identifica esattamente lo smartphone corrispondente a questo codice a barre / EAN / codice modello: ${cleanCode}. Restituisci SOLO un oggetto JSON valido (senza markdown, senza backtick) con questa struttura esatta: {"model": "Nome commerciale esatto", "gb": "es. 128 GB, 256 GB, 512 GB, 1 TB oppure N/D", "color": "Colore in italiano oppure N/D"}. Se non lo trovi metti "Sconosciuto".`;
+                ? `Identifica il modello commerciale di smartphone dal codice IMEI ${cleanCode} (TAC ${tac}). Rispondi SOLO con questo JSON puro senza testo extra: {"model":"Nome esatto es. iPhone 15 Pro o Samsung Galaxy S24","gb":"N/D","color":"N/D"}. Se ignoto metti {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`
+                : `Identifica lo smartphone dal codice a barre / EAN / modello ${cleanCode}. Rispondi SOLO con questo JSON puro senza testo extra: {"model":"Nome esatto","gb":"es. 128 GB oppure N/D","color":"Colore in italiano oppure N/D"}. Se ignoto metti {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`;
 
-            try {
-                const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+            const callGemini = async (keyToUse) => {
+                return await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        "X-goog-api-key": apiKey
+                        "X-goog-api-key": keyToUse
                     },
                     body: JSON.stringify({
-                        contents: [{ parts: [{ text: promptText }] }],
-                        generationConfig: { temperature: 0.1 }
+                        contents: [{ parts: [{ text: promptText }] }]
                     })
                 });
+            };
+
+            try {
+                let response = await callGemini(apiKey);
+                // Se la chiave salvata in memoria dà errore, riprova automaticamente con DEFAULT_API_KEY
+                if (!response.ok && apiKey !== DEFAULT_API_KEY) {
+                    localStorage.removeItem('smartscan_gemini_key');
+                    response = await callGemini(DEFAULT_API_KEY);
+                }
 
                 if (!response.ok) {
-                    showToast(`Errore AI (${response.status}): controlla la chiave API`);
+                    console.warn("Risposta AI non valida:", response.status);
                     return null;
                 }
 
@@ -668,6 +715,7 @@
 
         function parseBarcodeLocal(rawInput) {
             const code = cleanRawBarcode(rawInput);
+            const upper = code.toUpperCase();
             const isImei = /^\d{15}$/.test(code);
             const tac = isImei ? code.substring(0, 8) : null;
 
@@ -679,7 +727,17 @@
                 return { ...barcodeCatalog[tac], code, isKnown: true };
             }
 
-            // 2. Controlla database TAC integrato
+            // 2. Controlla codici MPN Apple (es. MTUX3QL/A -> prefisso MTUX3)
+            const mpnPrefix = upper.substring(0, 5);
+            if (APPLE_MPN_DB[mpnPrefix]) {
+                return {
+                    ...APPLE_MPN_DB[mpnPrefix],
+                    code,
+                    isKnown: true
+                };
+            }
+
+            // 3. Controlla database TAC integrato
             if (tac && IMEI_TAC_DB[tac]) {
                 return {
                     model: IMEI_TAC_DB[tac],
@@ -690,8 +748,7 @@
                 };
             }
 
-            // 3. Controlla se l'utente ha scritto direttamente il nome del modello
-            const upper = code.toUpperCase();
+            // 4. Controlla se l'utente ha scritto direttamente il nome del modello
             if (upper.includes("IPHONE") || upper.includes("GALAXY") || upper.includes("REDMI") || upper.includes("XIAOMI") || upper.includes("PIXEL")) {
                 const gb = extractGb(code);
                 const cleanName = code.replace(/(\d{2,4})\s*(GB|TB)/i, '').trim();

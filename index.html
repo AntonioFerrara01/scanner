@@ -653,14 +653,14 @@
                 ? `Cerca su internet il codice TAC IMEI ${tac} (IMEI completo: ${cleanCode}). Qual è il modello esatto di smartphone associato a questo TAC? Rispondi ONLY con un oggetto JSON valido nel formato: {"model":"Nome esatto es. iPhone 15 Pro o Samsung Galaxy S24","gb":"N/D","color":"N/D"}. Se non lo trovi con certezza rispondi {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`
                 : `Cerca su internet il codice prodotto / EAN / MPN / seriale smartphone "${cleanCode}". Qual è il modello esatto, la memoria in GB e il colore? Rispondi ONLY con un oggetto JSON valido nel formato: {"model":"Nome esatto","gb":"es. 128 GB oppure N/D","color":"Colore in italiano oppure N/D"}. Se non lo trovi rispondi {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`;
 
-            const callGemini = async (keyToUse, useSearch = true) => {
+            const callGemini = async (keyToUse, modelName, useSearch = true) => {
                 const payload = {
                     contents: [{ parts: [{ text: promptText }] }]
                 };
                 if (useSearch) {
                     payload.tools = [{ google_search: {} }];
                 }
-                return await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+                return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -670,24 +670,24 @@
                 });
             };
 
+            const modelsFallback = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+
             try {
-                let response = await callGemini(apiKey, true);
-                // Se il tool google_search non è abilitato per quella chiave, riprova subito senza tool
-                if (!response.ok) {
-                    response = await callGemini(apiKey, false);
-                }
-                // Se la chiave custom salvata dà errore, prova con la chiave di default
-                if (!response.ok && apiKey !== DEFAULT_API_KEY) {
-                    response = await callGemini(DEFAULT_API_KEY, true);
-                    if (!response.ok) {
-                        response = await callGemini(DEFAULT_API_KEY, false);
+                let response = null;
+                for (const modelName of modelsFallback) {
+                    response = await callGemini(apiKey, modelName, true);
+                    if (!response.ok && response.status !== 503 && response.status !== 429) {
+                        response = await callGemini(apiKey, modelName, false);
                     }
+                    if (response.ok) break;
+                    // Se 503 (sovraccarico) o 429, attendi 600ms e passa al modello successivo
+                    await new Promise(r => setTimeout(r, 600));
                 }
 
-                if (!response.ok) {
-                    const errText = await response.text();
-                    console.warn("Errore API Gemini:", response.status, errText);
-                    return { error: `Errore AI (${response.status})` };
+                if (!response || !response.ok) {
+                    const status = response ? response.status : "Rete";
+                    console.warn("Errore API Gemini dopo fallback:", status);
+                    return { error: status === 503 ? "Server AI occupato (503) - riprova" : `Errore AI (${status})` };
                 }
 
                 const data = await response.json();
@@ -1243,29 +1243,147 @@
         async function testGeminiConnection() {
             const box = document.getElementById('apiTestResult');
             const keyVal = document.getElementById('geminiApiKeyInput').value.trim() || getActiveApiKey();
-            box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'bg-red-50', 'text-red-700');
+            box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'bg-red-50', 'text-red-700', 'bg-amber-50', 'text-amber-700');
             box.classList.add('bg-slate-100', 'text-slate-700');
-            box.textContent = "Verifica connessione AI in corso...";
+            box.textContent = "Verifica connessione AI su tutti i modelli disponibili...";
 
-            try {
-                const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-goog-api-key": keyVal
-                    },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: "Rispondi solo OK" }] }]
-                    })
-                });
-                if (res.ok) {
-                    box.className = "text-xs p-2.5 rounded-xl font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
-                    box.textContent = "✅ Connessione AI funzionante!";
-                } else {
+            const modelsToTest = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+            let lastStatus = 0;
+            let lastMsg = "";
+
+            for (const modelName of modelsToTest) {
+                try {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-goog-api-key": keyVal
+                        },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: "Rispondi solo OK" }] }]
+                        })
+                    });
+                    if (res.ok) {
+                        box.className = "text-xs p-2.5 rounded-xl font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                        box.textContent = `✅ Connessione AI attiva (modello: ${modelName})!`;
+                        return;
+                    }
+                    lastStatus = res.status;
                     const err = await res.json().catch(() => ({}));
-                    box.className = "text-xs p-2.5 rounded-xl font-semibold bg-red-50 text-red-700 border border-red-200";
-                    box.textContent = `❌ Errore ${res.status}: ${err?.error?.message || 'Chiave non valida o scaduta'}`;
+                    lastMsg = err?.error?.message || "";
+                } catch (e) {
+                    lastMsg = "Errore di rete";
                 }
+            }
+
+            if (lastStatus === 503) {
+                box.className = "text-xs p-2.5 rounded-xl font-semibold bg-amber-50 text-amber-800 border border-amber-200";
+                box.textContent = "⚠️ La chiave è valida, ma i server Google sono temporaneamente sovraccarichi (503). Riprova tra qualche secondo.";
+            } else {
+                box.className = "text-xs p-2.5 rounded-xl font-semibold bg-red-50 text-red-700 border border-red-200";
+                box.textContent = `❌ Errore ${lastStatus}: ${lastMsg || 'Chiave non valida o scaduta'}`;
+            }
+        }
+
+        document.getElementById('apiKeyForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = document.getElementById('geminiApiKeyInput').value.trim();
+            if (val) {
+                localStorage.setItem('smartscan_gemini_key', val);
+            } else {
+                localStorage.removeItem('smartscan_gemini_key');
+            }
+            updateApiKeyButtonUI();
+            closeApiKeyModal();
+            showToast("Chiave AI salvata!");
+        });
+
+        // --- ARCHIVIO CODICI & ESPORTAZIONE EXCEL ---
+        function openCatalogModal() {
+            renderCatalogList();
+            document.getElementById('catalogModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeCatalogModal() {
+            document.getElementById('catalogModal').classList.add('hidden');
+        }
+
+        function renderCatalogList() {
+            const container = document.getElementById('catalogList');
+            const entries = Object.entries(barcodeCatalog);
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Nessun codice memorizzato.</div>`;
+                return;
+            }
+            container.innerHTML = entries.map(([code, info]) => `
+                <div class="p-3 flex justify-between items-center text-xs hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <div>
+                        <span class="font-mono font-bold text-blue-600 dark:text-blue-400">${code}</span>
+                        <span class="mx-1.5 text-slate-300">→</span>
+                        <strong class="text-slate-800 dark:text-white">${info.model}</strong>
+                        <span class="text-slate-500">(${info.gb || 'N/D'} • ${info.color || 'N/D'})</span>
+                    </div>
+                    <button type="button" onclick="deleteCatalogEntry('${code.replace(/'/g, "\\'")}')" class="text-red-500 hover:underline font-semibold">Rimuovi</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteCatalogEntry(code) {
+            delete barcodeCatalog[code];
+            saveCatalog();
+            renderCatalogList();
+        }
+
+        document.getElementById('catalogForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const code = document.getElementById('catBarcode').value.trim();
+            const model = document.getElementById('catModel').value.trim();
+            const color = document.getElementById('catColor').value.trim() || "N/D";
+            const gb = document.getElementById('catGb').value;
+            if (!code || !model) return;
+            barcodeCatalog[code] = { model, gb, color };
+            saveCatalog();
+            e.target.reset();
+            renderCatalogList();
+            showToast("Codice aggiunto in archivio");
+        });
+
+        function exportToCSV() {
+            if (scans.length === 0) {
+                showToast("Nessuna scansione da esportare");
+                return;
+            }
+            const headers = ["#", "Ora", "Operatore", "Dispositivo", "Capacità", "Colore", "IMEI / Codice"];
+            const rows = scans.slice().reverse().map((s, i) => [
+                i + 1,
+                s.time,
+                currentUser ? currentUser.username : "",
+                `"${s.model.replace(/"/g, '""')}"`,
+                `"${s.gb}"`,
+                `"${(s.color || 'N/D').replace(/"/g, '""')}"`,
+                `="${s.code}"`
+            ]);
+            rows.push(["", "", "", "TOTALE PEZZI", scans.length, "", ""]);
+            const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map(r => r.join(";"))].join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Scansioni_${currentUser ? currentUser.username : 'Operatore'}_${todayStr}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("File Excel CSV scaricato!");
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('smartscan_theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('themeIcon');
+            if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        }
             } catch (e) {
                 box.className = "text-xs p-2.5 rounded-xl font-semibold bg-red-50 text-red-700 border border-red-200";
                 box.textContent = "❌ Errore di rete durante il test.";

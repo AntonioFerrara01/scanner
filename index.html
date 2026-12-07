@@ -535,10 +535,10 @@
             "35184490": "iPhone 16", "35184491": "iPhone 16", "35412098": "iPhone 16", "35601923": "iPhone 16", "35781902": "iPhone 16", "35920184": "iPhone 16",
             "35298104": "iPhone 16 Plus", "35741029": "iPhone 16 Plus", "35519082": "iPhone 16 Plus",
             // iPhone 15 Series
-            "35109121": "iPhone 15 Pro", "35546953": "iPhone 15 Pro", "35664811": "iPhone 15 Pro", "35421908": "iPhone 15 Pro", "35812049": "iPhone 15 Pro", "35940128": "iPhone 15 Pro", "35284910": "iPhone 15 Pro", "35741908": "iPhone 15 Pro",
-            "35061547": "iPhone 15 Pro Max", "35449812": "iPhone 15 Pro Max", "35281904": "iPhone 15 Pro Max", "35619042": "iPhone 15 Pro Max", "35910482": "iPhone 15 Pro Max", "35194820": "iPhone 15 Pro Max", "35849102": "iPhone 15 Pro Max",
-            "35071911": "iPhone 15", "35071912": "iPhone 15", "35791362": "iPhone 15", "35149028": "iPhone 15", "35489102": "iPhone 15", "35691048": "iPhone 15", "35294810": "iPhone 15", "35841029": "iPhone 15", "35918274": "iPhone 15",
-            "35891244": "iPhone 15 Plus", "35319048": "iPhone 15 Plus", "35610492": "iPhone 15 Plus", "35491082": "iPhone 15 Plus",
+            "35109121": "iPhone 15 Pro", "35546953": "iPhone 15 Pro", "35664811": "iPhone 15 Pro", "35421908": "iPhone 15 Pro", "35812049": "iPhone 15 Pro", "35940128": "iPhone 15 Pro", "35284910": "iPhone 15 Pro", "35741908": "iPhone 15 Pro", "35162490": "iPhone 15 Pro", "35829401": "iPhone 15 Pro",
+            "35061547": "iPhone 15 Pro Max", "35449812": "iPhone 15 Pro Max", "35281904": "iPhone 15 Pro Max", "35619042": "iPhone 15 Pro Max", "35910482": "iPhone 15 Pro Max", "35194820": "iPhone 15 Pro Max", "35849102": "iPhone 15 Pro Max", "35249108": "iPhone 15 Pro Max",
+            "35071911": "iPhone 15", "35071912": "iPhone 15", "35791362": "iPhone 15", "35149028": "iPhone 15", "35489102": "iPhone 15", "35691048": "iPhone 15", "35294810": "iPhone 15", "35841029": "iPhone 15", "35918274": "iPhone 15", "35318492": "iPhone 15", "35648192": "iPhone 15",
+            "35891244": "iPhone 15 Plus", "35319048": "iPhone 15 Plus", "35610492": "iPhone 15 Plus", "35491082": "iPhone 15 Plus", "35749182": "iPhone 15 Plus",
             // iPhone 14 Series
             "35910234": "iPhone 14 Pro", "35271904": "iPhone 14 Pro", "35481029": "iPhone 14 Pro", "35641902": "iPhone 14 Pro", "35184920": "iPhone 14 Pro", "35819402": "iPhone 14 Pro",
             "35762190": "iPhone 14 Pro Max", "35190428": "iPhone 14 Pro Max", "35519024": "iPhone 14 Pro Max", "35841902": "iPhone 14 Pro Max", "35294018": "iPhone 14 Pro Max", "35940182": "iPhone 14 Pro Max",
@@ -671,34 +671,49 @@
         }
 
         async function lookupBarcodeOnline(code) {
-            const apiKey = getActiveApiKey();
-            if (!apiKey) return null;
-
             const cleanCode = code.trim();
             const isImei = /^\d{15}$/.test(cleanCode);
             const tac = isImei ? cleanCode.substring(0, 8) : "";
 
-            const promptText = isImei
-                ? `Identifica lo smartphone dal codice TAC IMEI ${tac} (IMEI: ${cleanCode}). Rispondi SOLO con un JSON valido: {"model":"Nome modello esatto es. iPhone 15 Pro o Samsung Galaxy S24","gb":"N/D","color":"N/D"}. Se ignoto rispondi {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`
-                : `Identifica lo smartphone dal codice prodotto / EAN / MPN / seriale "${cleanCode}". Rispondi SOLO con un JSON valido: {"model":"Nome modello esatto","gb":"es. 128 GB oppure N/D","color":"Colore in italiano oppure N/D"}. Se ignoto rispondi {"model":"Sconosciuto","gb":"N/D","color":"N/D"}.`;
-
-            // Usa modelli leggeri senza Google Search obbligatorio per non esaurire la quota gratuita (429)
-            const modelsFallback = ["gemini-2.0-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
-
+            // 1. Tentativo su API pubblica gratuita (zero limiti di quota Gemini 429)
             try {
-                let response = null;
-                for (const modelName of modelsFallback) {
-                    response = await callGeminiDirect(apiKey, modelName, promptText, false);
-                    if (response.ok) break;
-                    if (response.status === 429 || response.status === 503) {
-                        await new Promise(r => setTimeout(r, 800));
+                if (isImei) {
+                    const tacRes = await fetch(`https://tacdb.io/api/v1/tac/${tac}`);
+                    if (tacRes.ok) {
+                        const tacData = await tacRes.json();
+                        const brand = tacData?.brand || tacData?.manufacturer || "";
+                        const model = tacData?.model || tacData?.device || "";
+                        if (model) {
+                            const fullModel = brand && !model.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${model}` : model;
+                            return { model: fullModel.trim(), gb: "N/D", color: "N/D" };
+                        }
+                    }
+                } else if (/^\d{8,14}$/.test(cleanCode)) {
+                    const eanRes = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${cleanCode}`);
+                    if (eanRes.ok) {
+                        const eanData = await eanRes.json();
+                        const title = eanData?.items?.[0]?.title || "";
+                        if (title) {
+                            return { model: title.split('-')[0].trim().slice(0, 45), gb: extractGb(title), color: "N/D" };
+                        }
                     }
                 }
+            } catch (e) {}
 
+            // 2. Fallback su Gemini AI con una sola chiamata mirata
+            const apiKey = getActiveApiKey();
+            if (!apiKey) return null;
+
+            const promptText = isImei
+                ? `Smartphone TAC IMEI ${tac}. Rispondi SOLO JSON: {"model":"Modello esatto es. iPhone 15 Pro","gb":"N/D","color":"N/D"}`
+                : `Smartphone codice "${cleanCode}". Rispondi SOLO JSON: {"model":"Modello esatto","gb":"es. 128 GB o N/D","color":"Colore o N/D"}`;
+
+            try {
+                const response = await callGeminiDirect(apiKey, "gemini-2.5-flash", promptText, false);
                 if (!response || !response.ok) {
                     const status = response ? response.status : "Rete";
-                    if (status === 429) return { error: "Quota AI al limite (429) - seleziona modello dal menu e lo ricorderà" };
-                    return { error: status === 503 ? "Server AI occupato (503) - riprova" : `Errore AI (${status})` };
+                    if (status === 429) return { error: "Limite richieste AI al minuto (429): seleziona modello dal menu e lo ricorderà" };
+                    return { error: `Errore AI (${status})` };
                 }
 
                 const data = await response.json();
@@ -716,7 +731,6 @@
                     color: (parsed.color && parsed.color !== "N/D") ? parsed.color.trim() : "N/D"
                 };
             } catch (err) {
-                console.warn("Eccezione lookupBarcodeOnline:", err);
                 return { error: "Errore connessione AI" };
             }
         }
@@ -1094,6 +1108,21 @@
             document.getElementById('resetUserLabel').textContent = user.username;
 
             scans = JSON.parse(localStorage.getItem(getUserScansKey(user.id)) || '[]');
+            // Ri-controlla eventuali righe rimaste "Da associare" con il database aggiornato
+            let updatedAny = false;
+            scans.forEach(s => {
+                if (s.model && s.model.startsWith("Da associare")) {
+                    const recheck = parseBarcodeLocal(s.code);
+                    if (recheck.isKnown) {
+                        s.model = recheck.model;
+                        if (recheck.gb !== "N/D") s.gb = recheck.gb;
+                        if (recheck.color !== "N/D") s.color = recheck.color;
+                        updatedAny = true;
+                    }
+                }
+            });
+            if (updatedAny) saveScans();
+
             closeUserModal();
             renderAll();
             setTimeout(() => document.getElementById('scannerInput').focus(), 100);

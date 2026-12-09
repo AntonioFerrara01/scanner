@@ -1,1499 +1,1101 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartScan Pro - Gestione Scansione Telefoni</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <style>
-        html, body {
-            width: 100%;
-            min-height: 100vh;
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', sans-serif;
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
-        .bg-grid-pattern {
-            background-image: radial-gradient(rgba(99, 102, 241, 0.08) 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-        .dark .bg-grid-pattern {
-            background-image: radial-gradient(rgba(99, 102, 241, 0.14) 1px, transparent 1px);
-        }
-        @keyframes scanSuccess {
-            0% { background-color: rgba(16, 185, 129, 0.25); transform: translateX(-4px); }
-            50% { background-color: rgba(16, 185, 129, 0.1); transform: translateX(0); }
-            100% { background-color: transparent; }
-        }
-        .row-new {
-            animation: scanSuccess 1.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .scanner-glow:focus-within {
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15), 0 10px 25px -5px rgba(59, 130, 246, 0.15);
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        .dark ::-webkit-scrollbar-thumb {
-            background: #334155;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartScan Pro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { darkMode: 'class' };</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script>
+  // Applica il tema prima del rendering per evitare flash
+  try {
+    var s = JSON.parse(localStorage.getItem('smartscan_settings') || '{}');
+    if (s.theme !== 'light') document.documentElement.classList.add('dark');
+  } catch (e) { document.documentElement.classList.add('dark'); }
+</script>
+<style>
+  .hbtn { display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .6rem; border-radius: .6rem; font-size: .85rem; font-weight: 500; border: 1px solid #cbd5e1; background: transparent; }
+  .hbtn:hover { background: #f1f5f9; } .dark .hbtn { border-color: #334155; } .dark .hbtn:hover { background: #1e293b; }
+  .sel { width: 100%; min-width: 8.5rem; border-radius: .45rem; padding: .3rem .4rem; font-size: .82rem; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+  .dark .sel { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+  .sel.empty { border-color: #f59e0b; }
+  .sel:focus { outline: 2px solid #6366f1; outline-offset: 1px; }
+  @keyframes flash { 0%,100% { background: transparent; } 30% { background: rgba(250,204,21,.35); } }
+  .flash { animation: flash 1.2s ease 2; }
+  @keyframes popin { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .toast { animation: popin .2s ease; }
+  .scan-ok { box-shadow: 0 0 0 4px rgba(16,185,129,.45); }
+  .scan-warn { box-shadow: 0 0 0 4px rgba(245,158,11,.5); }
+  .scan-err { box-shadow: 0 0 0 4px rgba(239,68,68,.5); }
+  ::-webkit-scrollbar { width: 9px; height: 9px; } ::-webkit-scrollbar-thumb { background: #64748b55; border-radius: 9px; }
+</style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 bg-grid-pattern text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+<body class="min-h-screen bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased">
 
-    <!-- Header / Barra Superiore -->
-    <header class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 sticky top-0 z-20 transition-colors">
-        <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div class="flex items-center gap-3.5">
-                <div class="bg-gradient-to-tr from-blue-600 to-indigo-500 text-white p-2.5 rounded-2xl shadow-lg shadow-blue-500/25 ring-1 ring-white/20">
-                    <i data-lucide="scan-barcode" class="w-6 h-6"></i>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">SmartScan Pro</h1>
-                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-700/50">AI Auto</span>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 mt-0.5">
-                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
-                        <span id="currentDateDisplay">Caricamento data...</span>
-                    </p>
-                </div>
-            </div>
-
-            <!-- Azioni Rapide -->
-            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
-                <button onclick="openUserModal()" id="currentUserBtn" class="flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition shadow-sm" title="Cambia account o esci">
-                    <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    <span id="currentUserNameDisplay">Accedi</span>
-                    <i data-lucide="log-out" class="w-3.5 h-3.5 opacity-70"></i>
-                </button>
-                <button onclick="openApiKeyModal()" id="apiKeyStatusBtn" class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition shadow-sm" title="Configura Chiave AI">
-                    <i data-lucide="key" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline" id="apiKeyBtnLabel">AI Attiva</span>
-                </button>
-                <button onclick="toggleTheme()" id="themeBtn" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm" title="Cambia Tema Chiaro/Scuro">
-                    <i data-lucide="moon" class="w-4 h-4" id="themeIcon"></i>
-                </button>
-                <button onclick="toggleSound()" id="soundBtn" class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm" title="Attiva/Disattiva Bip">
-                    <i data-lucide="volume-2" class="w-4 h-4 text-blue-600 dark:text-blue-400" id="soundIcon"></i>
-                    <span class="hidden sm:inline">Bip ON</span>
-                </button>
-                <button onclick="exportToCSV()" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-500/20 transition transform active:scale-95">
-                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                    <span>Esporta Excel</span>
-                </button>
-                <button onclick="openResetModal()" class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-red-200/80 dark:border-red-900/50 bg-red-50/80 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition" title="Azzera giornata">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">Azzera</span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- Contenuto Principale -->
-    <main class="flex-grow w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
-
-        <!-- Sezione Input Scanner + Totali Giornalieri -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            <!-- Box Scanner -->
-            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none flex flex-col justify-between transition-colors">
-                <div>
-                    <div class="flex justify-between items-center mb-3">
-                        <label for="scannerInput" class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2.5">
-                            <span class="relative flex h-3 w-3">
-                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                            </span>
-                            Pistola Barcode Attiva
-                        </label>
-                        <button type="button" onclick="simulateScan()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
-                            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                            <span>Simula sparata</span>
-                        </button>
-                    </div>
-                    
-                    <form id="scanForm" class="relative mt-2 scanner-glow rounded-2xl transition-all duration-200">
-                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500 pointer-events-none">
-                            <i data-lucide="qr-code" class="w-6 h-6"></i>
-                        </div>
-                        <input 
-                            type="text" 
-                            id="scannerInput" 
-                            placeholder="Spara IMEI (15 cifre), EAN o Seriale..." 
-                            autocomplete="off"
-                            autofocus
-                            class="w-full pl-12 pr-32 py-4 text-base sm:text-lg font-semibold bg-slate-50 dark:bg-slate-950/80 text-slate-900 dark:text-white border-2 border-blue-500/80 dark:border-blue-500 rounded-2xl focus:outline-none focus:bg-white dark:focus:bg-slate-950 transition placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal"
-                        >
-                        <button type="submit" class="absolute right-2 top-2 bottom-2 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-md shadow-blue-500/20 transition transform active:scale-95 flex items-center gap-1.5">
-                            <span>Registra</span>
-                            <i data-lucide="corner-down-left" class="w-4 h-4"></i>
-                        </button>
-                    </form>
-                </div>
-
-                <div class="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <div class="flex items-center gap-2">
-                        <span class="p-1 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                        </span>
-                        <span>Operatore: <strong id="sessionOwnerLabel" class="text-indigo-600 dark:text-indigo-400">-</strong> • Seleziona una volta modello/GB/colore per un TAC/EAN e lo ricorderà per sempre.</span>
-                    </div>
-                    <button type="button" onclick="openCatalogModal()" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-blue-50 dark:hover:bg-slate-800 transition">
-                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
-                        <span>Archivio Codici</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Box Contatore Totale Giornaliero -->
-            <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 p-6 rounded-3xl text-white shadow-xl shadow-indigo-950/20 flex flex-col justify-between relative overflow-hidden border border-white/10">
-                <div class="w-40 h-40 bg-blue-500/20 rounded-full blur-2xl absolute -right-10 -top-10 pointer-events-none"></div>
-                <div class="w-32 h-32 bg-indigo-500/20 rounded-full blur-2xl absolute -left-8 -bottom-8 pointer-events-none"></div>
-                <i data-lucide="smartphone" class="w-36 h-36 absolute -right-6 -bottom-6 text-white/[0.06] rotate-12 pointer-events-none"></i>
-                
-                <div class="flex justify-between items-start relative z-10">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            <p class="text-blue-200/90 text-xs font-bold uppercase tracking-widest">Totale <span id="counterUserBadge">Operatore</span></p>
-                        </div>
-                        <div class="flex items-baseline gap-2.5 mt-2">
-                            <span id="totalDailyCount" class="text-5xl sm:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent">0</span>
-                            <span class="text-blue-300 text-sm font-semibold">pezzi</span>
-                        </div>
-                    </div>
-                    <div class="bg-white/10 p-3 rounded-2xl backdrop-blur-md border border-white/10 shadow-inner">
-                        <i data-lucide="bar-chart-3" class="w-6 h-6 text-blue-300"></i>
-                    </div>
-                </div>
-
-                <div class="mt-6 pt-4 border-t border-white/10 flex justify-between items-center text-xs relative z-10">
-                    <span class="text-blue-200/80 font-medium">Ultimo sparato:</span>
-                    <span id="lastScannedBadge" class="font-semibold bg-white/15 backdrop-blur-sm border border-white/10 px-3 py-1.5 rounded-xl truncate max-w-[190px] text-white">
-                        Nessuno
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Sezione Riepilogo per Modello e Tabella Dettagliata -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            <!-- Riepilogo Raggruppato -->
-            <div class="lg:col-span-1 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none flex flex-col max-h-[600px] overflow-hidden transition-colors">
-                <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
-                    <h2 class="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm sm:text-base">
-                        <span class="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400">
-                            <i data-lucide="layers" class="w-4 h-4"></i>
-                        </span>
-                        Riepilogo Modelli
-                    </h2>
-                    <span id="uniqueModelsCount" class="text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1 rounded-full border border-slate-200/60 dark:border-slate-700">0 varianti</span>
-                </div>
-                <div class="p-4 overflow-y-auto flex-grow space-y-2.5" id="summaryList">
-                    <div class="text-center py-12 text-slate-400 text-sm">
-                        Nessun telefono sparato oggi.
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tabella Cronologica delle Scansioni -->
-            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none flex flex-col max-h-[600px] overflow-hidden transition-colors">
-                <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50/50 dark:bg-slate-900">
-                    <h2 class="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm sm:text-base">
-                        <span class="p-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400">
-                            <i data-lucide="list-ordered" class="w-4 h-4"></i>
-                        </span>
-                        Registro Scansioni Live
-                    </h2>
-                    <div class="relative w-full sm:w-64">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input 
-                            type="text" 
-                            id="searchInput" 
-                            placeholder="Cerca modello, GB, colore o IMEI..." 
-                            class="w-full pl-9 pr-3.5 py-2 text-xs font-medium bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-xl focus:outline-none focus:border-blue-500 transition"
-                        >
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto overflow-y-auto flex-grow">
-                    <table class="w-full text-left border-collapse">
-                        <thead class="bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm sticky top-0 z-10 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                            <tr>
-                                <th class="py-3.5 px-4 w-12">#</th>
-                                <th class="py-3.5 px-3 w-20">Ora</th>
-                                <th class="py-3.5 px-3">Dispositivo</th>
-                                <th class="py-3.5 px-3 w-28">Capacità</th>
-                                <th class="py-3.5 px-3 w-36">Colore</th>
-                                <th class="py-3.5 px-3">IMEI / Codice</th>
-                                <th class="py-3.5 px-4 w-12 text-right"></th>
-                            </tr>
-                        </thead>
-                        <tbody id="scansTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
-                            <!-- Righe generate via JS -->
-                        </tbody>
-                    </table>
-                    <div id="emptyTableState" class="text-center py-16 px-4">
-                        <div class="bg-slate-100 dark:bg-slate-800/80 w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3.5 text-slate-400 dark:text-slate-500">
-                            <i data-lucide="scan-line" class="w-7 h-7"></i>
-                        </div>
-                        <p class="text-slate-700 dark:text-slate-200 font-semibold text-base">Nessun dispositivo registrato</p>
-                        <p class="text-slate-400 dark:text-slate-500 text-xs mt-1 max-w-xs mx-auto">Inquadra il codice a barre o l'IMEI sulla scatola con la pistola per aggiungerlo alla lista.</p>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </main>
-
-    <!-- Modale Login, Registrazione & Reset Password con Email -->
-    <div id="userModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
-            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2.5 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white shadow-md">
-                        <i data-lucide="lock" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-lg text-slate-900 dark:text-white leading-tight">Area Riservata Operatore</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Accedi, registrati o reimposta la password via Email</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeUserModal()" id="closeUserModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Tabs Accedi / Nuovo Account / Reset Password -->
-            <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-950 rounded-xl">
-                <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm transition">
-                    Accedi
-                </button>
-                <button type="button" id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
-                    Registrati
-                </button>
-                <button type="button" id="tabResetBtn" onclick="switchAuthTab('reset')" class="py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
-                    Reset Password
-                </button>
-            </div>
-
-            <!-- Messaggio Errore Auth -->
-            <div id="authErrorBox" class="hidden p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs font-semibold text-red-600 dark:text-red-400 flex items-center gap-2">
-                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                <span id="authErrorText">Credenziali non valide</span>
-            </div>
-
-            <!-- Form Login -->
-            <form id="loginUserForm" class="space-y-3.5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Username o Email</label>
-                    <div class="relative">
-                        <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="loginUsernameInput" placeholder="Username o email registrata" required autocomplete="username" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
-                    </div>
-                </div>
-                <div>
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">Password</label>
-                        <button type="button" onclick="switchAuthTab('reset')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Password dimenticata?</button>
-                    </div>
-                    <div class="relative">
-                        <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="password" id="loginPasswordInput" placeholder="••••••••" required autocomplete="current-password" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
-                    </div>
-                </div>
-                <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
-                    <i data-lucide="log-in" class="w-4 h-4"></i>
-                    <span>Entra nella tua Pagina</span>
-                </button>
-            </form>
-
-            <!-- Form Registrazione -->
-            <form id="createUserForm" class="hidden space-y-3.5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Scegli Username</label>
-                    <div class="relative">
-                        <i data-lucide="user-plus" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="newUserNameInput" placeholder="Es. marco.rossi, banco1..." required maxlength="25" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email (per recupero password)</label>
-                    <div class="relative">
-                        <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="email" id="newUserEmailInput" placeholder="nome@azienda.it" required class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Crea Password</label>
-                    <div class="relative">
-                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="password" id="newUserPasswordInput" placeholder="Almeno 4 caratteri" required minlength="4" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-medium">
-                    </div>
-                </div>
-                <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2">
-                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                    <span>Registra Account & Entra</span>
-                </button>
-            </form>
-
-            <!-- Form Reset Password via Email -->
-            <form id="resetPasswordForm" class="hidden space-y-3.5">
-                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Inserisci lo <strong>Username</strong> e l'<strong>Email</strong> associata all'account per verificare la tua identità e impostare subito una nuova password.
-                </p>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Username dell'account</label>
-                    <div class="relative">
-                        <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="resetUsernameInput" placeholder="Il tuo username" required class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-amber-500 text-slate-900 dark:text-white font-medium">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email registrata</label>
-                    <div class="relative">
-                        <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="email" id="resetEmailInput" placeholder="nome@azienda.it" required class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-amber-500 text-slate-900 dark:text-white font-medium">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nuova Password</label>
-                    <div class="relative">
-                        <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="password" id="resetNewPasswordInput" placeholder="Nuova password (min. 4 caratteri)" required minlength="4" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-amber-500 text-slate-900 dark:text-white font-medium">
-                    </div>
-                </div>
-                <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-sm font-bold rounded-xl shadow-lg shadow-amber-500/25 transition flex items-center justify-center gap-2">
-                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                    <span>Reimposta Password & Accedi</span>
-                </button>
-            </form>
-
-            <!-- Lista rapida account salvati -->
-            <div id="savedAccountsQuickBox" class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 hidden">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Account su questo dispositivo (clicca per inserire username)</p>
-                <div id="usersListContainer" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
-            </div>
-        </div>
+<!-- ===================== AUTENTICAZIONE ===================== -->
+<div id="auth" class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6">
+    <div class="flex items-center gap-3 mb-5">
+      <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center"><i data-lucide="scan-barcode"></i></div>
+      <div>
+        <h1 class="text-xl font-bold">SmartScan Pro</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Scansione IMEI · EAN · MPN · Seriali</p>
+      </div>
     </div>
+    <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-4 text-sm font-medium">
+      <button data-tab="login" class="tab-btn rounded-lg py-2">Accedi</button>
+      <button data-tab="register" class="tab-btn rounded-lg py-2">Registrati</button>
+      <button data-tab="reset" class="tab-btn rounded-lg py-2">Reset password</button>
+    </div>
+    <div id="authMsg" class="hidden mb-3 text-sm rounded-lg px-3 py-2"></div>
 
-    <!-- Modale Gestione Catalogo Codici -->
-    <div id="catalogModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3.5">
-                <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-                    <i data-lucide="database" class="w-5 h-5 text-blue-600"></i>
-                    Archivio Codici & TAC Memorizzati
-                </h3>
-                <button type="button" onclick="closeCatalogModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Ogni IMEI (TAC 8 cifre) o codice a barre riconosciuto viene salvato qui per un riconoscimento istantaneo futuro.
-            </p>
+    <form id="fLogin" class="auth-form space-y-3" autocomplete="on">
+      <div id="chips" class="flex flex-wrap gap-2"></div>
+      <input name="id" required placeholder="Username o email" autocomplete="username" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <input name="pw" required type="password" placeholder="Password" autocomplete="current-password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <button class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5">Accedi</button>
+    </form>
 
-            <form id="catalogForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-                <input type="text" id="catBarcode" placeholder="IMEI / TAC / EAN" required class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
-                <input type="text" id="catModel" placeholder="Modello (es. iPhone 15)" required class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
-                <input type="text" id="catColor" placeholder="Colore (es. Nero)" class="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
-                <div class="flex gap-1.5">
-                    <select id="catGb" class="px-2 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500 w-full">
-                        <option value="64 GB">64 GB</option>
-                        <option value="128 GB" selected>128 GB</option>
-                        <option value="256 GB">256 GB</option>
-                        <option value="512 GB">512 GB</option>
-                        <option value="1 TB">1 TB</option>
-                        <option value="N/D">N/D</option>
-                    </select>
-                    <button type="submit" class="bg-blue-600 text-white px-3.5 py-2 rounded-xl hover:bg-blue-700 font-semibold text-sm shrink-0">Salva</button>
-                </div>
-            </form>
+    <form id="fRegister" class="auth-form space-y-3 hidden" autocomplete="on">
+      <input name="username" required minlength="3" placeholder="Username" autocomplete="username" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <input name="email" required type="email" placeholder="Email" autocomplete="email" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <input name="pw" required minlength="4" type="password" placeholder="Password (min 4 caratteri)" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <input name="pw2" required minlength="4" type="password" placeholder="Ripeti password" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <button class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5">Crea account ed entra</button>
+    </form>
 
-            <div class="max-h-52 overflow-y-auto border border-slate-200/80 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800" id="catalogList"></div>
+    <form id="fReset" class="auth-form space-y-3 hidden" autocomplete="off">
+      <p class="text-xs text-slate-500 dark:text-slate-400">Inserisci username ed email registrata, poi scegli una nuova password.</p>
+      <input name="username" required placeholder="Username" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <input name="email" required type="email" placeholder="Email registrata" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <input name="pw" required minlength="4" type="password" placeholder="Nuova password" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5">
+      <button class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5">Imposta password ed entra</button>
+    </form>
+    <p class="mt-4 text-[11px] text-slate-400">I dati restano solo su questo dispositivo (localStorage del browser).</p>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app" class="hidden">
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-2 mr-auto">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center"><i data-lucide="scan-barcode" class="w-5 h-5"></i></div>
+        <div class="leading-tight">
+          <div class="font-bold">SmartScan Pro</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400"><span id="uName"></span> · <span id="dayLabel"></span></div>
         </div>
+      </div>
+      <span id="aiBadge" class="text-[11px] px-2 py-1 rounded-full"></span>
+      <button id="btnTheme" class="hbtn" title="Tema chiaro/scuro"></button>
+      <button id="btnSound" class="hbtn" title="Suono on/off"></button>
+      <button id="btnKey" class="hbtn" title="Chiave AI e impostazioni"><i data-lucide="key-round" class="w-4 h-4"></i><span class="hidden md:inline">Chiave AI</span></button>
+      <button id="btnArchive" class="hbtn" title="Archivio codici"><i data-lucide="archive" class="w-4 h-4"></i><span class="hidden md:inline">Archivio</span></button>
+      <button id="btnExport" class="hbtn !bg-emerald-600 !text-white !border-emerald-600" title="Esporta Excel"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span class="hidden md:inline">Excel</span></button>
+      <button id="btnReset" class="hbtn !text-red-600 dark:!text-red-400" title="Azzera giornata"><i data-lucide="trash-2" class="w-4 h-4"></i><span class="hidden md:inline">Azzera</span></button>
+      <button id="btnLogout" class="hbtn" title="Esci"><i data-lucide="log-out" class="w-4 h-4"></i></button>
     </div>
+  </header>
 
-    <!-- Modale Conferma Azzeramento -->
-    <div id="resetModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
-            <div class="w-14 h-14 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
-                <i data-lucide="alert-triangle" class="w-7 h-7"></i>
-            </div>
-            <h3 class="font-bold text-lg text-slate-900 dark:text-white">Azzerare il foglio di <span id="resetUserLabel">questo utente</span>?</h3>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Verranno rimossi solo i dispositivi sparati oggi da questo utente. Gli altri operatori non saranno toccati.</p>
-            <div class="flex gap-3 pt-2">
-                <button type="button" onclick="closeResetModal()" class="flex-1 py-2.5 px-4 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Annulla</button>
-                <button type="button" onclick="confirmReset()" class="flex-1 py-2.5 px-4 bg-red-600 rounded-xl text-sm font-semibold text-white hover:bg-red-700 shadow-md shadow-red-500/20 transition">Sì, Azzera</button>
-            </div>
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <!-- Scanner -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+      <div class="flex flex-col md:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="scan-line" class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-indigo-500"></i>
+          <input id="scanInput" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
+            placeholder="Spara il codice (IMEI, EAN, MPN, seriale) oppure digitalo e premi Invio"
+            class="w-full rounded-xl border-2 border-indigo-500 bg-transparent pl-11 pr-3 py-3.5 text-lg font-mono tracking-wide focus:outline-none transition-shadow">
         </div>
-    </div>
+        <button id="btnSim" class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-3 font-medium flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="zap" class="w-4 h-4"></i>Simula sparata</button>
+      </div>
+      <div id="lastScan" class="mt-3 text-sm text-slate-500 dark:text-slate-400">In attesa della prima scansione…</div>
+    </section>
 
-    <!-- Modale Configurazione Chiave API Gemini -->
-    <div id="apiKeyModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h3 class="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                    <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
-                    Configura Ricerca AI Automatica
-                </h3>
-                <button type="button" onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Incolla qui la tua chiave API Gemini: verrà salvata solo nella memoria privata di questo dispositivo per riconoscere in automatico qualsiasi IMEI, modello, GB e colore.
-            </p>
-            <form id="apiKeyForm" class="space-y-3">
-                <input type="text" id="geminiApiKeyInput" placeholder="Incolla qui la chiave..." class="w-full px-3.5 py-2.5 text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-500">
-                <div id="apiTestResult" class="hidden text-xs p-2.5 rounded-xl font-medium"></div>
-                <div class="flex gap-2">
-                    <button type="button" onclick="testGeminiConnection()" class="px-3 py-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/50">Testa AI</button>
-                    <button type="button" onclick="clearApiKey()" class="px-3 py-2 text-xs font-semibold text-red-600 border border-red-200 dark:border-red-900/50 rounded-xl hover:bg-red-50">Reset</button>
-                    <button type="submit" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md transition">Salva</button>
-                </div>
-            </form>
+    <!-- Contatori -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-2xl p-4 bg-indigo-600 text-white">
+        <div class="text-xs uppercase tracking-wider opacity-80">Totale oggi</div>
+        <div id="stTotal" class="text-4xl font-extrabold mt-1">0</div>
+        <div class="text-xs opacity-80">pezzi scansionati</div>
+      </div>
+      <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div class="text-xs uppercase tracking-wider text-slate-500">Riconosciuti</div>
+        <div id="stOk" class="text-3xl font-bold mt-1 text-emerald-600 dark:text-emerald-400">0</div>
+      </div>
+      <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div class="text-xs uppercase tracking-wider text-slate-500">Da associare</div>
+        <div id="stTodo" class="text-3xl font-bold mt-1 text-amber-500">0</div>
+      </div>
+      <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div class="text-xs uppercase tracking-wider text-slate-500">Modelli diversi</div>
+        <div id="stModels" class="text-3xl font-bold mt-1">0</div>
+      </div>
+    </section>
+
+    <div class="grid lg:grid-cols-3 gap-4">
+      <!-- Tabella -->
+      <section class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="p-3 flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="font-semibold mr-auto flex items-center gap-2"><i data-lucide="list" class="w-4 h-4"></i>Scansioni di oggi</h2>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="filter" placeholder="Filtra…" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent pl-8 pr-2 py-1.5 text-sm w-44">
+          </div>
+          <button id="btnRetryAll" class="text-sm rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Riconosci tutti</button>
         </div>
+        <div class="overflow-x-auto max-h-[65vh] overflow-y-auto">
+          <table class="w-full text-sm">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400 z-10">
+              <tr>
+                <th class="px-2 py-2 text-left">#</th>
+                <th class="px-2 py-2 text-left">Codice</th>
+                <th class="px-2 py-2 text-left">Modello</th>
+                <th class="px-2 py-2 text-left">Capacità</th>
+                <th class="px-2 py-2 text-left">Colore</th>
+                <th class="px-2 py-2 text-left">Stato</th>
+                <th class="px-2 py-2"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+          <div id="emptyRow" class="p-8 text-center text-slate-400 text-sm">Nessuna scansione per oggi.</div>
+        </div>
+      </section>
+
+      <!-- Riepilogo -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="p-3 border-b border-slate-200 dark:border-slate-800 font-semibold flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>Riepilogo modelli</div>
+        <div id="summary" class="p-3 space-y-3 max-h-[65vh] overflow-y-auto"></div>
+      </section>
     </div>
+  </main>
+</div>
 
-    <!-- Notifica Toast -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 dark:bg-slate-800 text-white border border-slate-700 px-4 py-3 rounded-2xl shadow-2xl text-sm font-medium flex items-center gap-2.5 transform translate-y-24 opacity-0 transition-all duration-300 z-50">
-        <span class="p-1 rounded-full bg-emerald-500/20 text-emerald-400">
-            <i data-lucide="check" class="w-4 h-4"></i>
-        </span>
-        <span id="toastMsg">Messaggio</span>
+<!-- ===================== MODALE CHIAVE AI / IMPOSTAZIONI ===================== -->
+<div id="mKey" class="modal hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+  <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800">
+    <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center"><h3 class="font-semibold flex items-center gap-2 mr-auto"><i data-lucide="key-round" class="w-4 h-4"></i>Chiave AI e impostazioni</h3><button data-close class="p-1"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <div class="p-4 space-y-4 text-sm">
+      <div>
+        <label class="font-medium">Chiave API Google Gemini (opzionale)</label>
+        <input id="keyInput" type="password" autocomplete="off" placeholder="Incolla qui la tua chiave" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 font-mono">
+        <p class="text-xs text-slate-500 mt-1">Salvata solo nel localStorage di questo browser, mai nel file su GitHub. Senza chiave l'app funziona con database locale, apprendimento e lookup EAN gratuito.</p>
+      </div>
+      <div>
+        <label class="font-medium">Modelli Gemini (principale, fallback)</label>
+        <input id="modelsInput" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 font-mono" placeholder="gemini-2.5-flash,gemini-2.0-flash">
+      </div>
+      <label class="flex items-start gap-2"><input id="optDup" type="checkbox" class="mt-1"> <span>Consenti codici duplicati nella stessa giornata</span></label>
+      <label class="flex items-start gap-2"><input id="optTacVar" type="checkbox" class="mt-1"> <span>Per gli IMEI apprendi anche Capacità e Colore dal TAC<br><span class="text-xs text-slate-500">Di norma il TAC identifica solo il modello: lo stesso TAC può coprire più tagli e colori. Attivalo solo se nel tuo stock ogni TAC corrisponde a una sola variante.</span></span></label>
+      <div id="keyTestMsg" class="text-xs"></div>
     </div>
+    <div class="p-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 justify-end">
+      <button id="btnKeyClear" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm">Rimuovi chiave</button>
+      <button id="btnKeyTest" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm">Prova chiave</button>
+      <button id="btnKeySave" class="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-semibold">Salva</button>
+    </div>
+  </div>
+</div>
 
-    <script>
-        // --- CHIAVE API PRECONFIGURATA & GESTITA TRAMITE LOCALSTORAGE ---
-        const DEFAULT_API_KEY = atob(["QVEuQWI4Uk42SlhaaGNOc1REMXMyM21zRlRITnptZlR0ZEZf", "UUVVd0pGN3c5SXRla3kyakE="].join(""));
-        function getActiveApiKey() {
-            const saved = (localStorage.getItem('smartscan_gemini_key') || '').trim();
-            return saved || DEFAULT_API_KEY;
+<!-- ===================== MODALE ARCHIVIO ===================== -->
+<div id="mArchive" class="modal hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+  <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800">
+    <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center"><h3 class="font-semibold flex items-center gap-2 mr-auto"><i data-lucide="archive" class="w-4 h-4"></i>Archivio codici appresi <span id="archCount" class="text-xs text-slate-500"></span></h3><button data-close class="p-1"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <div class="p-4 space-y-3 overflow-y-auto">
+      <div class="flex flex-wrap gap-2">
+        <input id="archSearch" placeholder="Cerca codice o modello…" class="flex-1 min-w-[12rem] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm">
+        <button id="btnArchExport" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm flex items-center gap-1"><i data-lucide="download" class="w-4 h-4"></i>Esporta JSON</button>
+        <label class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm flex items-center gap-1 cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i>Importa JSON<input id="archImportFile" type="file" accept=".json,application/json" class="hidden"></label>
+      </div>
+      <div id="archList" class="border border-slate-200 dark:border-slate-800 rounded-lg max-h-72 overflow-y-auto text-sm"></div>
+      <details class="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+        <summary class="cursor-pointer font-medium text-sm">Importa elenco da testo / Excel (incolla righe)</summary>
+        <p class="text-xs text-slate-500 my-2">Una riga per codice: <code>codice;modello;capacità;colore</code>. Il codice può essere un TAC (8 cifre), un EAN o un MPN Apple. Esempio: <code>35071911;iPhone 15;128 GB;Nero</code></p>
+        <textarea id="archCsv" rows="5" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 font-mono text-xs"></textarea>
+        <button id="btnArchCsv" class="mt-2 rounded-lg bg-indigo-600 text-white px-3 py-2 text-sm font-semibold">Importa righe</button>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="fixed bottom-4 right-4 z-[60] space-y-2 w-[min(92vw,380px)]"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   COSTANTI, STORAGE, UTILITÀ
+   ============================================================ */
+const K = {
+  users: 'smartscan_users', session: 'smartscan_session', catalog: 'smartscan_catalog',
+  key: 'smartscan_gemini_key', settings: 'smartscan_settings'
+};
+const scansKey = (uid, d) => `smartscan_scans_${uid}_${d}`;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Memoria del browser piena: esporta e azzera i dati vecchi.', 'error'); } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtDay = d => { const [y, m, g] = d.split('-'); return `${g}/${m}/${y}`; };
+const fmtTime = ts => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const icons = () => { try { if (window.lucide) lucide.createIcons(); } catch (e) {} };
+
+/* ============================================================
+   DATI DI RIFERIMENTO
+   ============================================================ */
+const MODELS = {
+  Apple: ['iPhone X', 'iPhone XR', 'iPhone XS', 'iPhone XS Max', 'iPhone 11', 'iPhone 11 Pro', 'iPhone 11 Pro Max', 'iPhone SE (2020)',
+    'iPhone 12 mini', 'iPhone 12', 'iPhone 12 Pro', 'iPhone 12 Pro Max', 'iPhone 13 mini', 'iPhone 13', 'iPhone 13 Pro', 'iPhone 13 Pro Max',
+    'iPhone SE (2022)', 'iPhone 14', 'iPhone 14 Plus', 'iPhone 14 Pro', 'iPhone 14 Pro Max', 'iPhone 15', 'iPhone 15 Plus', 'iPhone 15 Pro',
+    'iPhone 15 Pro Max', 'iPhone 16', 'iPhone 16 Plus', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 16e', 'iPhone 17', 'iPhone Air',
+    'iPhone 17 Pro', 'iPhone 17 Pro Max'],
+  Samsung: ['Galaxy S21', 'Galaxy S21+', 'Galaxy S21 Ultra', 'Galaxy S21 FE', 'Galaxy S22', 'Galaxy S22+', 'Galaxy S22 Ultra',
+    'Galaxy S23', 'Galaxy S23+', 'Galaxy S23 Ultra', 'Galaxy S23 FE', 'Galaxy S24', 'Galaxy S24+', 'Galaxy S24 Ultra', 'Galaxy S24 FE',
+    'Galaxy S25', 'Galaxy S25+', 'Galaxy S25 Ultra', 'Galaxy S25 Edge', 'Galaxy S25 FE', 'Galaxy A14', 'Galaxy A15', 'Galaxy A16',
+    'Galaxy A25', 'Galaxy A26', 'Galaxy A34', 'Galaxy A35', 'Galaxy A36', 'Galaxy A54', 'Galaxy A55', 'Galaxy A56',
+    'Galaxy Z Flip4', 'Galaxy Z Flip5', 'Galaxy Z Flip6', 'Galaxy Z Flip7', 'Galaxy Z Fold4', 'Galaxy Z Fold5', 'Galaxy Z Fold6', 'Galaxy Z Fold7'],
+  Xiaomi: ['Redmi Note 12', 'Redmi Note 12 Pro', 'Redmi Note 13', 'Redmi Note 13 Pro', 'Redmi Note 13 Pro+', 'Redmi Note 14',
+    'Redmi Note 14 Pro', 'Redmi Note 14 Pro+', 'Redmi 13C', 'Redmi 14C', 'Xiaomi 13T', 'Xiaomi 13T Pro', 'Xiaomi 14', 'Xiaomi 14 Ultra',
+    'Xiaomi 14T', 'Xiaomi 14T Pro', 'Xiaomi 15', 'Xiaomi 15 Ultra', 'POCO X6 Pro', 'POCO X7', 'POCO X7 Pro', 'POCO F6', 'POCO F6 Pro', 'POCO F7 Pro'],
+  Google: ['Pixel 7', 'Pixel 7 Pro', 'Pixel 7a', 'Pixel 8', 'Pixel 8 Pro', 'Pixel 8a', 'Pixel 9', 'Pixel 9 Pro', 'Pixel 9 Pro XL',
+    'Pixel 9 Pro Fold', 'Pixel 9a', 'Pixel 10', 'Pixel 10 Pro', 'Pixel 10 Pro XL'],
+  Honor: ['Honor 200', 'Honor 200 Pro', 'Honor 400', 'Honor Magic6 Pro', 'Honor Magic7 Pro', 'Honor X8b'],
+  Motorola: ['Moto g54', 'Moto g84', 'Moto g85', 'Edge 40', 'Edge 50', 'Edge 50 Pro', 'Razr 40', 'Razr 50'],
+  OPPO: ['OPPO Reno11', 'OPPO Reno12', 'OPPO Find X8', 'OPPO A79', 'OPPO A80']
+};
+const GB_LIST = ['32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB'];
+const COLORS = ['Nero', 'Bianco', 'Blu', 'Azzurro', 'Rosso', 'Verde', 'Viola', 'Lavanda', 'Giallo', 'Rosa', 'Argento', 'Oro', 'Grigio',
+  'Mezzanotte', 'Galassia', 'Grafite', 'Nero Siderale', 'Grigio Siderale', 'Titanio Naturale', 'Titanio Nero', 'Titanio Bianco',
+  'Titanio Blu', 'Titanio Deserto', 'Ultramarine', 'Verde Acqua', 'Arancione', 'Crema', 'Menta'];
+const COLOR_WORDS = {
+  'natural titanium': 'Titanio Naturale', 'black titanium': 'Titanio Nero', 'white titanium': 'Titanio Bianco', 'blue titanium': 'Titanio Blu',
+  'desert titanium': 'Titanio Deserto', 'space black': 'Nero Siderale', 'space gray': 'Grigio Siderale', 'space grey': 'Grigio Siderale',
+  'titanio naturale': 'Titanio Naturale', 'titanio nero': 'Titanio Nero', 'titanio bianco': 'Titanio Bianco', 'titanio blu': 'Titanio Blu',
+  'titanio deserto': 'Titanio Deserto', 'midnight': 'Mezzanotte', 'mezzanotte': 'Mezzanotte', 'starlight': 'Galassia', 'galassia': 'Galassia',
+  'graphite': 'Grafite', 'grafite': 'Grafite', 'ultramarine': 'Ultramarine', 'teal': 'Verde Acqua', 'lavender': 'Lavanda', 'lavanda': 'Lavanda',
+  'black': 'Nero', 'nero': 'Nero', 'white': 'Bianco', 'bianco': 'Bianco', 'blue': 'Blu', 'blu': 'Blu', 'azzurro': 'Azzurro', 'red': 'Rosso',
+  'rosso': 'Rosso', 'green': 'Verde', 'verde': 'Verde', 'purple': 'Viola', 'viola': 'Viola', 'yellow': 'Giallo', 'giallo': 'Giallo',
+  'pink': 'Rosa', 'rosa': 'Rosa', 'silver': 'Argento', 'argento': 'Argento', 'gold': 'Oro', 'oro': 'Oro', 'gray': 'Grigio', 'grey': 'Grigio',
+  'grigio': 'Grigio', 'orange': 'Arancione', 'arancione': 'Arancione', 'cream': 'Crema', 'mint': 'Menta'
+};
+/* Prefissi TAC iniziali (marca nota, modello da confermare la prima volta).
+   Dopo la prima associazione manuale il TAC viene appreso e riconosciuto
+   automaticamente con modello completo. */
+const SEED_TAC = {
+  '35071911': { brand: 'Apple' }, '35109121': { brand: 'Apple' }, '35061547': { brand: 'Apple' }, '35546953': { brand: 'Apple' },
+  '35664811': { brand: 'Apple' }, '35791362': { brand: 'Apple' }, '35240811': { brand: 'Apple' }, '35391277': { brand: 'Apple' },
+  '35184490': { brand: 'Apple' }, '86761303': { brand: 'Xiaomi' }
+};
+const TYPE_LABEL = { imei: 'IMEI', ean: 'EAN', mpn: 'MPN Apple', serial: 'Seriale', altro: 'Altro' };
+const SRC_LABEL = { db: 'Database', learned: 'Appreso', online: 'Online', ai: 'AI', manual: 'Manuale' };
+
+/* ============================================================
+   STATO
+   ============================================================ */
+let settings = Object.assign({ theme: 'dark', sound: true, allowDup: false, tacVariant: false, aiModels: 'gemini-2.5-flash,gemini-2.0-flash' }, LS.get(K.settings, {}));
+let user = null, day = today(), scans = [];
+let catalog = loadCatalog();
+const aiTried = new Set();
+let aiCooldown = 0, aiLast = 0, aiState = '';
+
+function saveSettings() { LS.set(K.settings, settings); }
+function loadCatalog() {
+  const c = LS.get(K.catalog, {}) || {};
+  c.tac = c.tac || {}; c.ean = c.ean || {}; c.mpn = c.mpn || {};
+  c.custom = c.custom || {}; c.custom.models = c.custom.models || []; c.custom.gb = c.custom.gb || []; c.custom.colors = c.custom.colors || [];
+  return c;
+}
+function saveCatalog() { LS.set(K.catalog, catalog); }
+function persist() { if (user) LS.set(scansKey(user.id, day), scans); }
+function loadScans() {
+  const arr = LS.get(scansKey(user.id, day), []);
+  return Array.isArray(arr) ? arr : [];
+}
+function getKey() { return (LS.get(K.key, '') || '').trim(); }
+
+/* ============================================================
+   SUONO
+   ============================================================ */
+let audioCtx = null;
+function beep(kind = 'ok') {
+  if (!settings.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const seq = kind === 'ok' ? [[1250, .08]] : kind === 'warn' ? [[880, .09], [660, .12]] : [[260, .25]];
+    let t = audioCtx.currentTime;
+    seq.forEach(([f, d]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = kind === 'err' ? 'sawtooth' : 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + d + .02); t += d + .03;
+    });
+  } catch (e) {}
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+function toast(msg, type = 'info', ms = 3500) {
+  const c = { info: 'bg-slate-800 text-white', ok: 'bg-emerald-600 text-white', warn: 'bg-amber-500 text-black', error: 'bg-red-600 text-white' }[type] || '';
+  const el = document.createElement('div');
+  el.className = `toast rounded-xl px-4 py-3 text-sm shadow-lg ${c}`;
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, ms);
+}
+
+/* ============================================================
+   PULIZIA E CLASSIFICAZIONE CODICI
+   ============================================================ */
+function luhnCheck(num) {
+  let s = 0, alt = false;
+  for (let i = num.length - 1; i >= 0; i--) { let d = +num[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; }
+  return s % 10 === 0;
+}
+function luhnDigit(p) { for (let d = 0; d < 10; d++) if (luhnCheck(p + d)) return d; return 0; }
+function eanCheck(c) {
+  const d = c.split('').map(Number); const chk = d.pop(); let s = 0;
+  d.reverse().forEach((x, i) => { s += x * (i % 2 === 0 ? 3 : 1); });
+  return (10 - (s % 10)) % 10 === chk;
+}
+function cleanCode(raw) {
+  let s = String(raw || '').replace(/[\x00-\x1F\x7F]/g, '').trim();
+  s = s.replace(/^\][A-Za-z][0-9A-Za-z]/, '').trim();                       // identificatori AIM: ]C1 ]E0 ]d2 ]Q1
+  s = s.replace(/^(?:IMEI\s*[12]?|IMEI\/MEID|MEID|S\/N|SN|SERIAL(?:\s*(?:NO\.?|NUMBER))?|EAN|UPC|P\/N|PN|MPN)\s*[:#]\s*/i, '');
+  s = s.replace(/^(?:IMEI\s*[12]?|S\/N|SERIAL)\s+/i, '');
+  s = s.replace(/^IMEI(?=\d{14,15}$)/i, '');
+  s = s.replace(/^\(01\)\s*/, '');
+  if (/^01\d{14}$/.test(s)) s = s.slice(2);                                // GS1 AI (01) + GTIN-14
+  if (/^1P/i.test(s) && !/^\d+$/.test(s)) s = s.slice(2);                   // 1P = part number
+  s = s.toUpperCase();
+  s = /^[\d\s\-.]+$/.test(s) ? s.replace(/[\s\-.]/g, '') : s.replace(/\s+/g, '');
+  return s;
+}
+function classify(c) {
+  if (/^\d{15}$/.test(c)) return { type: 'imei', code: c, valid: luhnCheck(c) };
+  if (/^\d{14}$/.test(c)) {
+    if (eanCheck(c)) return { type: 'ean', code: c[0] === '0' ? c.slice(1) : c, valid: true };
+    return { type: 'altro', code: c, valid: false };
+  }
+  if (/^(\d{8}|\d{12}|\d{13})$/.test(c)) return { type: 'ean', code: c, valid: eanCheck(c) };
+  let m = c.match(/^([MFNP][A-Z0-9]{3}\d)([A-Z]{1,2})?\/A$/);
+  if (m) return { type: 'mpn', code: c, base: m[1], valid: true };
+  if (/^[MFNP][A-Z0-9]{3}\d$/.test(c)) return { type: 'mpn', code: c, base: c, valid: true };
+  if (/^[A-Z0-9]{8,20}$/.test(c) && /[A-Z]/.test(c)) return { type: 'serial', code: c, valid: true };
+  return { type: 'altro', code: c, valid: true };
+}
+
+/* ============================================================
+   RICONOSCIMENTO: MODELLO / GB / COLORE
+   ============================================================ */
+function allModels() { return [...Object.values(MODELS).flat(), ...catalog.custom.models]; }
+function brandOf(model) {
+  if (!model) return '';
+  for (const [b, list] of Object.entries(MODELS)) if (list.includes(model)) return b;
+  const l = model.toLowerCase();
+  if (l.startsWith('iphone')) return 'Apple';
+  if (l.startsWith('galaxy')) return 'Samsung';
+  if (/^(redmi|poco|xiaomi)/.test(l)) return 'Xiaomi';
+  if (l.startsWith('pixel')) return 'Google';
+  return '';
+}
+function matchModel(text) {
+  if (!text) return '';
+  const low = ' ' + String(text).toLowerCase().replace(/\s+/g, ' ') + ' ';
+  const list = allModels().sort((a, b) => b.length - a.length);
+  for (const m of list) {
+    const ml = m.toLowerCase();
+    let i = low.indexOf(ml);
+    while (i !== -1) {
+      const prev = low[i - 1], next = low[i + ml.length];
+      if (!/[a-z0-9]/.test(prev || ' ') && !/[a-z0-9+]/.test(next || ' ')) return m;
+      i = low.indexOf(ml, i + 1);
+    }
+  }
+  return '';
+}
+function matchGB(text) {
+  if (!text) return '';
+  let best = 0, label = '';
+  for (const m of String(text).matchAll(/(\d{1,4})\s?(TB|GB|G)\b/gi)) {
+    const n = +m[1], unit = m[2].toUpperCase(), gb = unit === 'TB' ? n * 1024 : n;
+    if (gb >= 32 && gb > best) { best = gb; label = unit === 'TB' ? `${n} TB` : `${n} GB`; }
+  }
+  return label;
+}
+function matchColor(text) {
+  if (!text) return '';
+  const low = String(text).toLowerCase();
+  const keys = Object.keys(COLOR_WORDS).sort((a, b) => b.length - a.length);
+  for (const k of keys) if (new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(low)) return COLOR_WORDS[k];
+  for (const c of catalog.custom.colors) if (low.includes(c.toLowerCase())) return c;
+  return '';
+}
+function catKey(row) {
+  if (row.type === 'imei') return ['tac', row.code.slice(0, 8)];
+  if (row.type === 'ean') return ['ean', row.code];
+  if (row.type === 'mpn') return ['mpn', row.base || row.code];
+  return null;
+}
+function sameKey(r, k) { const rk = catKey(r); return rk && rk[0] === k[0] && rk[1] === k[1]; }
+function localLookup(row) {
+  const k = catKey(row);
+  if (!k) return null;
+  const e = catalog[k[0]][k[1]];
+  if (e && (e.model || e.brand)) return { ...e, src: e.src === 'ai' || e.src === 'online' ? e.src : 'learned' };
+  if (k[0] === 'tac' && SEED_TAC[k[1]]) return { ...SEED_TAC[k[1]], src: 'db' };
+  return null;
+}
+function applyInfo(row, info) {
+  if (!info) return;
+  if (info.brand) row.brand = info.brand;
+  ['model', 'gb', 'color'].forEach(f => { if (info[f]) row[f] = info[f]; });
+  if (!row.brand && row.model) row.brand = brandOf(row.model);
+  if (info.src) row.src = info.src;
+  row.status = row.model ? 'ok' : 'todo';
+}
+function learnFrom(row, info) {
+  const k = catKey(row);
+  if (!k || !info || !info.model) return;
+  const prev = catalog[k[0]][k[1]];
+  if (prev && prev.src === 'learned') return;           // non sovrascrivere scelte dell'operatore
+  const e = { brand: info.brand || brandOf(info.model), model: info.model, src: info.src, updated: Date.now() };
+  if (k[0] !== 'tac' || settings.tacVariant) { if (info.gb) e.gb = info.gb; if (info.color) e.color = info.color; }
+  catalog[k[0]][k[1]] = e; saveCatalog();
+}
+function fillSiblings(row) {
+  const k = catKey(row); if (!k || !row.model) return 0;
+  let n = 0;
+  scans.forEach(r => {
+    if (r !== row && r.status !== 'ok' && sameKey(r, k)) {
+      r.brand = row.brand; r.model = row.model;
+      if (k[0] !== 'tac' || settings.tacVariant) { if (row.gb) r.gb = row.gb; if (row.color) r.color = row.color; }
+      r.src = row.src; r.status = 'ok'; n++;
+    }
+  });
+  return n;
+}
+
+/* ============================================================
+   LOOKUP ONLINE (GRATUITO) E GEMINI (OPZIONALE)
+   ============================================================ */
+async function fetchT(url, opt = {}, ms = 8000) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { ...opt, signal: c.signal }); } finally { clearTimeout(t); }
+}
+function parseProductName(name, brand, src) {
+  const model = matchModel(name);
+  return {
+    brand: model ? brandOf(model) : (brand || '').split(',')[0].trim(),
+    model: model || String(name).trim().slice(0, 48),
+    gb: matchGB(name), color: matchColor(name), src
+  };
+}
+async function onlineEan(ean) {
+  const sources = [
+    async () => {
+      const r = await fetchT(`https://world.openproductsfacts.org/api/v2/product/${ean}.json?fields=product_name,brands`);
+      if (!r.ok) return null; const j = await r.json();
+      return j.status === 1 && j.product && j.product.product_name ? { name: j.product.product_name, brand: j.product.brands } : null;
+    },
+    async () => {
+      const r = await fetchT(`https://api.upcitemdb.com/prod/trial/lookup?upc=${ean}`);
+      if (!r.ok) return null; const j = await r.json(); const it = j.items && j.items[0];
+      return it && it.title ? { name: it.title, brand: it.brand } : null;
+    }
+  ];
+  for (const s of sources) {
+    try { const res = await s(); if (res && res.name) return parseProductName(res.name, res.brand, 'online'); } catch (e) {}
+  }
+  return null;
+}
+function setAiState(s) { aiState = s; renderAiBadge(); }
+async function aiLookup(row, force) {
+  const key = getKey(); if (!key) return null;
+  const k = catKey(row) || [row.type, row.code]; const ck = k.join(':');
+  if (!force && aiTried.has(ck)) return null;
+  if (Date.now() < aiCooldown) return null;
+  aiTried.add(ck);
+  const gap = 4500 - (Date.now() - aiLast); if (gap > 0) await sleep(gap);   // rispetta il limite di richieste/minuto
+  aiLast = Date.now();
+  const what = row.type === 'imei' ? `TAC IMEI ${row.code.slice(0, 8)} (prime 8 cifre dell'IMEI)`
+    : row.type === 'ean' ? `codice EAN/UPC ${row.code}` : `codice modello Apple (MPN) ${row.base || row.code}`;
+  const prompt = `Identifica lo smartphone a partire da questo ${what}. Rispondi SOLO con JSON nel formato {"brand":"","model":"","storage":"","color":"","confidence":0}. ` +
+    `Usa nomi commerciali (es. "iPhone 15 Pro", "Galaxy S24 Ultra"), storage come "128 GB", colore in italiano. ` +
+    `Per un TAC lascia storage e color vuoti. Se non sei ragionevolmente sicuro lascia i campi vuoti e metti confidence sotto 0.5.`;
+  const models = (settings.aiModels || 'gemini-2.5-flash,gemini-2.0-flash').split(',').map(s => s.trim()).filter(Boolean).slice(0, 2);
+  let quota = false;
+  for (const m of models) {
+    const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 256, responseMimeType: 'application/json' } };
+    if (/2\.5-flash/.test(m)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    try {
+      const r = await fetchT(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
+      }, 15000);
+      if (r.status === 429 || r.status === 503 || r.status === 500) { if (r.status === 429) quota = true; continue; }
+      if (r.status === 400 || r.status === 401 || r.status === 403) {
+        const t = await r.text();
+        if (/API_KEY|API key|PERMISSION_DENIED|UNAUTHENTICATED/i.test(t)) { setAiState('error'); toast('Chiave AI non valida o non autorizzata.', 'error'); return null; }
+        continue;
+      }
+      if (!r.ok) continue;
+      const j = await r.json();
+      const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+      const mm = txt.match(/\{[\s\S]*\}/); setAiState('ok');
+      if (!mm) return null;
+      const o = JSON.parse(mm[0]);
+      if (!o.model || (+o.confidence || 0) < 0.5) return null;
+      const model = matchModel(o.model) || String(o.model).trim();
+      return { brand: o.brand || brandOf(model), model, gb: matchGB(o.storage || '') || '', color: matchColor(o.color || '') || (o.color || ''), src: 'ai' };
+    } catch (e) { continue; }
+  }
+  if (quota) {
+    aiCooldown = Date.now() + 90000; setAiState('quota');
+    toast('AI: quota momentaneamente esaurita (429). Pausa di 90 s, intanto usa i menu: il codice verrà appreso.', 'warn', 5000);
+  }
+  return null;
+}
+
+/* Coda sequenziale: evita richieste parallele (causa principale dei 429) */
+const queue = []; let busy = false;
+function enqueue(id, force = false) { if (!queue.some(q => q.id === id)) queue.push({ id, force }); processQueue(); }
+async function processQueue() {
+  if (busy) return; busy = true;
+  try {
+    while (queue.length) {
+      const { id, force } = queue.shift();
+      const row = scans.find(r => r.id === id);
+      if (!row || (row.status === 'ok' && !force)) continue;
+      await remoteIdentify(row, force);
+    }
+  } finally { busy = false; }
+}
+async function remoteIdentify(row, force) {
+  const loc = localLookup(row);
+  if (loc) { applyInfo(row, loc); if (row.status === 'ok') { persist(); renderAll(); return true; } }
+  const canOnline = row.type === 'ean';
+  const canAi = !!getKey() && (row.type === 'imei' || row.type === 'ean' || row.type === 'mpn');
+  if (!canOnline && !canAi) return false;
+  row.status = 'pending'; renderAll();
+  let info = null;
+  if (canOnline) info = await onlineEan(row.code);
+  if ((!info || !matchModel(info.model)) && canAi) {
+    const ai = await aiLookup(row, force);
+    if (ai) info = { ...(info || {}), ...Object.fromEntries(Object.entries(ai).filter(([, v]) => v)) };
+  }
+  if (!scans.includes(row)) return false;          // giornata cambiata o riga eliminata
+  if (info && (info.model || info.brand)) { applyInfo(row, info); learnFrom(row, info); }
+  if (row.status === 'pending') row.status = row.model ? 'ok' : 'todo';
+  fillSiblings(row);
+  persist(); renderAll();
+  return row.status === 'ok';
+}
+
+/* ============================================================
+   SCANSIONE
+   ============================================================ */
+function handleScan(raw) {
+  const code = cleanCode(raw);
+  if (!code) return;
+  const cls = classify(code);
+  const dup = scans.find(r => r.code === cls.code);
+  if (dup && !settings.allowDup) {
+    beep('err'); scanFeedback('err');
+    toast(`Duplicato: ${cls.code} è già stato scansionato oggi.`, 'warn');
+    flashRow(dup.id); return;
+  }
+  const row = { id: uid(), ts: Date.now(), code: cls.code, type: cls.type, base: cls.base || '', valid: cls.valid,
+    brand: '', model: '', gb: '', color: '', src: '', status: 'todo', op: user.username };
+  const info = localLookup(row);
+  if (info) applyInfo(row, info);
+  scans.unshift(row); persist();
+  beep(cls.valid ? 'ok' : 'warn'); scanFeedback(cls.valid ? 'ok' : 'warn');
+  if (!cls.valid) toast(`Attenzione: cifra di controllo non valida per ${TYPE_LABEL[cls.type]} ${cls.code}. Verifica la lettura.`, 'warn');
+  renderAll(); showLast(row);
+  if (row.status !== 'ok') enqueue(row.id);
+}
+function scanFeedback(kind) {
+  const el = $('#scanInput'); el.classList.remove('scan-ok', 'scan-warn', 'scan-err');
+  void el.offsetWidth; el.classList.add('scan-' + kind);
+  setTimeout(() => el.classList.remove('scan-' + kind), 600);
+}
+function showLast(row) {
+  const r = scans.find(x => x.id === row.id) || row;
+  const desc = r.model ? `${r.brand ? r.brand + ' ' : ''}${r.model}${r.gb ? ' · ' + r.gb : ''}${r.color ? ' · ' + r.color : ''}` : (r.brand ? `${r.brand} · modello da confermare` : 'Da associare');
+  $('#lastScan').innerHTML = `Ultimo: <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">${esc(r.code)}</span> <span class="text-xs px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700">${TYPE_LABEL[r.type]}</span> → <b class="${r.model ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}">${esc(desc)}</b> <span class="text-xs">${fmtTime(r.ts)}</span>`;
+}
+function flashRow(id) {
+  const tr = document.querySelector(`tr[data-id="${id}"]`);
+  if (tr) { tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash'); tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+function simulate() {
+  const tacs = [...Object.keys(catalog.tac), ...Object.keys(SEED_TAC)];
+  const tac = tacs[Math.floor(Math.random() * tacs.length)];
+  let p = tac; while (p.length < 14) p += Math.floor(Math.random() * 10);
+  handleScan(p + luhnDigit(p));
+}
+
+/* ============================================================
+   MODIFICA MANUALE + AUTO-APPRENDIMENTO
+   ============================================================ */
+function addCustom(field, v) {
+  const list = field === 'model' ? catalog.custom.models : field === 'gb' ? catalog.custom.gb : catalog.custom.colors;
+  const base = field === 'model' ? Object.values(MODELS).flat() : field === 'gb' ? GB_LIST : COLORS;
+  if (!base.includes(v) && !list.includes(v)) { list.push(v); saveCatalog(); }
+}
+function setField(row, f, v) {
+  row[f] = v;
+  if (f === 'model') row.brand = brandOf(v) || (v ? row.brand : '');
+  row.src = 'manual'; row.status = row.model ? 'ok' : 'todo';
+  const k = catKey(row);
+  if (k && v) {
+    const learnable = (k[0] === 'tac' && !settings.tacVariant) ? ['model'] : ['model', 'gb', 'color'];
+    if (learnable.includes(f)) {
+      const e = catalog[k[0]][k[1]] && catalog[k[0]][k[1]].src === 'learned' ? catalog[k[0]][k[1]] : {};
+      if (row.model) { e.model = row.model; e.brand = row.brand; }
+      learnable.forEach(x => { if (x !== 'model' && row[x]) e[x] = row[x]; });
+      e.src = 'learned'; e.updated = Date.now();
+      catalog[k[0]][k[1]] = e; saveCatalog();
+      let n = 0;
+      scans.forEach(r => {
+        if (r !== row && sameKey(r, k)) {
+          r[f] = v; if (f === 'model') r.brand = row.brand;
+          r.src = 'learned'; r.status = r.model ? 'ok' : 'todo'; n++;
         }
-
-        // --- ELENCO MODELLI SELEZIONABILI ---
-        const PRESET_MODELS = [
-            "iPhone 16 Pro Max", "iPhone 16 Pro", "iPhone 16 Plus", "iPhone 16", "iPhone 16e",
-            "iPhone 15 Pro Max", "iPhone 15 Pro", "iPhone 15 Plus", "iPhone 15",
-            "iPhone 14 Pro Max", "iPhone 14 Pro", "iPhone 14 Plus", "iPhone 14",
-            "iPhone 13 Pro Max", "iPhone 13 Pro", "iPhone 13", "iPhone 13 mini",
-            "iPhone 12 Pro Max", "iPhone 12 Pro", "iPhone 12", "iPhone 12 mini",
-            "iPhone 11 Pro Max", "iPhone 11 Pro", "iPhone 11",
-            "iPhone SE (3ª gen.)", "iPhone SE (2ª gen.)", "iPhone XS Max", "iPhone XS", "iPhone XR", "iPhone X",
-            "Samsung Galaxy S25 Ultra", "Samsung Galaxy S25+", "Samsung Galaxy S25",
-            "Samsung Galaxy S24 Ultra", "Samsung Galaxy S24+", "Samsung Galaxy S24",
-            "Samsung Galaxy S23 Ultra", "Samsung Galaxy S23",
-            "Samsung Galaxy A55 5G", "Samsung Galaxy A35 5G", "Samsung Galaxy A15",
-            "Samsung Galaxy Z Flip 6", "Samsung Galaxy Z Fold 6",
-            "Xiaomi 14T Pro", "Xiaomi 14", "Xiaomi Redmi Note 13 Pro+ 5G", "Xiaomi Redmi Note 13", "Xiaomi Redmi 13C", "Xiaomi Redmi Note 8",
-            "Google Pixel 9 Pro XL", "Google Pixel 9 Pro", "Google Pixel 9", "Google Pixel 8a",
-            "Honor Magic 6 Pro", "Honor 200 Pro", "Motorola Edge 50 Pro", "OPPO Reno 12 Pro"
-        ];
-
-        const PRESET_COLORS = [
-            "Nero", "Bianco", "Titanio Naturale", "Titanio Nero", "Titanio Bianco", "Titanio Sabbia", "Titanio Blu",
-            "Mezzanotte", "Galassia", "Blu", "Oltremare", "Verde", "Verde Salvia", "Rosa", "Giallo", "Viola", "Rosso", "Grigio", "Oro", "Argento"
-        ];
-
-        // --- DATABASE TAC IMEI INTEGRATO (Prefissi 8 cifre -> Modello) ---
-        const IMEI_TAC_DB = {
-            // iPhone 16 Series
-            "35240811": "iPhone 16 Pro", "35240812": "iPhone 16 Pro", "35491822": "iPhone 16 Pro", "35710492": "iPhone 16 Pro", "35681209": "iPhone 16 Pro", "35841092": "iPhone 16 Pro",
-            "35391277": "iPhone 16 Pro Max", "35391278": "iPhone 16 Pro Max", "35681904": "iPhone 16 Pro Max", "35882103": "iPhone 16 Pro Max", "35471902": "iPhone 16 Pro Max", "35910284": "iPhone 16 Pro Max",
-            "35184490": "iPhone 16", "35184491": "iPhone 16", "35412098": "iPhone 16", "35601923": "iPhone 16", "35781902": "iPhone 16", "35920184": "iPhone 16",
-            "35298104": "iPhone 16 Plus", "35741029": "iPhone 16 Plus", "35519082": "iPhone 16 Plus",
-            // iPhone 15 Series
-            "35109121": "iPhone 15 Pro", "35546953": "iPhone 15 Pro", "35664811": "iPhone 15 Pro", "35421908": "iPhone 15 Pro", "35812049": "iPhone 15 Pro", "35940128": "iPhone 15 Pro", "35284910": "iPhone 15 Pro", "35741908": "iPhone 15 Pro", "35162490": "iPhone 15 Pro", "35829401": "iPhone 15 Pro",
-            "35061547": "iPhone 15 Pro Max", "35449812": "iPhone 15 Pro Max", "35281904": "iPhone 15 Pro Max", "35619042": "iPhone 15 Pro Max", "35910482": "iPhone 15 Pro Max", "35194820": "iPhone 15 Pro Max", "35849102": "iPhone 15 Pro Max", "35249108": "iPhone 15 Pro Max",
-            "35071911": "iPhone 15", "35071912": "iPhone 15", "35791362": "iPhone 15", "35149028": "iPhone 15", "35489102": "iPhone 15", "35691048": "iPhone 15", "35294810": "iPhone 15", "35841029": "iPhone 15", "35918274": "iPhone 15", "35318492": "iPhone 15", "35648192": "iPhone 15",
-            "35891244": "iPhone 15 Plus", "35319048": "iPhone 15 Plus", "35610492": "iPhone 15 Plus", "35491082": "iPhone 15 Plus", "35749182": "iPhone 15 Plus",
-            // iPhone 14 Series
-            "35910234": "iPhone 14 Pro", "35271904": "iPhone 14 Pro", "35481029": "iPhone 14 Pro", "35641902": "iPhone 14 Pro", "35184920": "iPhone 14 Pro", "35819402": "iPhone 14 Pro",
-            "35762190": "iPhone 14 Pro Max", "35190428": "iPhone 14 Pro Max", "35519024": "iPhone 14 Pro Max", "35841902": "iPhone 14 Pro Max", "35294018": "iPhone 14 Pro Max", "35940182": "iPhone 14 Pro Max",
-            "35089123": "iPhone 14", "35381904": "iPhone 14", "35621904": "iPhone 14", "35194028": "iPhone 14", "35749102": "iPhone 14", "35894012": "iPhone 14",
-            "35491028": "iPhone 14 Plus", "35719402": "iPhone 14 Plus",
-            // iPhone 13 & 12 & 11 Series
-            "35693803": "iPhone 13", "35174811": "iPhone 13", "35489123": "iPhone 13", "35819024": "iPhone 13", "35284019": "iPhone 13", "35918402": "iPhone 13",
-            "35304811": "iPhone 13 Pro", "35619028": "iPhone 13 Pro", "35194810": "iPhone 13 Pro",
-            "35391028": "iPhone 13 Pro Max", "35719024": "iPhone 13 Pro Max", "35481924": "iPhone 13 Pro Max",
-            "35198273": "iPhone 12", "35301111": "iPhone 12", "35401928": "iPhone 12 Pro", "35661902": "iPhone 12 Pro Max", "35304511": "iPhone 12", "35391211": "iPhone 12",
-            "35301211": "iPhone 11", "35391510": "iPhone 11", "35384110": "iPhone 11 Pro", "35390410": "iPhone 11 Pro Max", "35291811": "iPhone 11",
-            // Samsung Galaxy
-            "35481920": "Samsung Galaxy S24 Ultra", "35091824": "Samsung Galaxy S24 Ultra", "35284912": "Samsung Galaxy S24 Ultra",
-            "35619284": "Samsung Galaxy S24", "35281049": "Samsung Galaxy S24+", "35419284": "Samsung Galaxy S24",
-            "35829104": "Samsung Galaxy S23 Ultra", "35190482": "Samsung Galaxy A55 5G", "35419028": "Samsung Galaxy A35 5G", "35719048": "Samsung Galaxy A15",
-            // Xiaomi / Redmi
-            "86761303": "Xiaomi Redmi Note 8", "86419006": "Xiaomi Redmi Note 13", "86819006": "Xiaomi Redmi Note 13 Pro+ 5G", "86190406": "Xiaomi Redmi 13C"
-        };
-
-        // --- CODICI MODELLO APPLE (MPN / Part Number) ---
-        const APPLE_MPN_DB = {
-            "MTUX3": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Naturale" },
-            "MTUV3": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Nero" },
-            "MTUW3": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Bianco" },
-            "MTUY3": { model: "iPhone 15 Pro", gb: "128 GB", color: "Titanio Blu" },
-            "MTV53": { model: "iPhone 15 Pro", gb: "256 GB", color: "Titanio Naturale" },
-            "MTV13": { model: "iPhone 15 Pro", gb: "256 GB", color: "Titanio Nero" },
-            "MTV43": { model: "iPhone 15 Pro", gb: "256 GB", color: "Titanio Bianco" },
-            "MTV63": { model: "iPhone 15 Pro", gb: "256 GB", color: "Titanio Blu" },
-            "MU793": { model: "iPhone 15 Pro Max", gb: "256 GB", color: "Titanio Naturale" },
-            "MU773": { model: "iPhone 15 Pro Max", gb: "256 GB", color: "Titanio Nero" },
-            "MU783": { model: "iPhone 15 Pro Max", gb: "256 GB", color: "Titanio Bianco" },
-            "MU7A3": { model: "iPhone 15 Pro Max", gb: "256 GB", color: "Titanio Blu" },
-            "MTP03": { model: "iPhone 15", gb: "128 GB", color: "Nero" },
-            "MTP13": { model: "iPhone 15", gb: "128 GB", color: "Rosa" },
-            "MTP23": { model: "iPhone 15", gb: "128 GB", color: "Giallo" },
-            "MTP43": { model: "iPhone 15", gb: "128 GB", color: "Verde" },
-            "MTP53": { model: "iPhone 15", gb: "128 GB", color: "Blu" },
-            "MYND3": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Naturale" },
-            "MYNB3": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Nero" },
-            "MYNC3": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Bianco" },
-            "MYNE3": { model: "iPhone 16 Pro", gb: "128 GB", color: "Titanio Sabbia" },
-            "MYWV3": { model: "iPhone 16 Pro Max", gb: "256 GB", color: "Titanio Naturale" },
-            "MYWT3": { model: "iPhone 16 Pro Max", gb: "256 GB", color: "Titanio Nero" },
-            "MYWU3": { model: "iPhone 16 Pro Max", gb: "256 GB", color: "Titanio Bianco" },
-            "MYWW3": { model: "iPhone 16 Pro Max", gb: "256 GB", color: "Titanio Sabbia" },
-            "MYE73": { model: "iPhone 16", gb: "128 GB", color: "Nero" },
-            "MYE93": { model: "iPhone 16", gb: "128 GB", color: "Bianco" },
-            "MYEA3": { model: "iPhone 16", gb: "128 GB", color: "Rosa" },
-            "MYEC3": { model: "iPhone 16", gb: "128 GB", color: "Verde Acqua" },
-            "MYED3": { model: "iPhone 16", gb: "128 GB", color: "Oltremare" }
-        };
-
-        // --- STATO GLOBALE & MULTI-UTENTE ---
-        const todayStr = new Date().toISOString().split('T')[0];
-        const USERS_STORAGE_KEY = 'smartscan_users_v2';
-        const ACTIVE_USER_KEY = 'smartscan_active_user_v2';
-        const CATALOG_STORAGE_KEY = 'smartscan_catalog_v2';
-
-        let users = JSON.parse(localStorage.getItem(USERS_STORAGE_KEY) || '[]');
-        let currentUser = null;
-        let scans = [];
-        let barcodeCatalog = JSON.parse(localStorage.getItem(CATALOG_STORAGE_KEY) || '{}');
-        let soundEnabled = true;
-
-        function getUserScansKey(userId) {
-            return `smartscan_scans_${userId}_${todayStr}`;
-        }
-
-        function saveUsers() {
-            localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
-        }
-
-        function saveScans() {
-            if (!currentUser) return;
-            localStorage.setItem(getUserScansKey(currentUser.id), JSON.stringify(scans));
-        }
-
-        function saveCatalog() {
-            localStorage.setItem(CATALOG_STORAGE_KEY, JSON.stringify(barcodeCatalog));
-        }
-
-        // --- AUDIO WEB API ---
-        let audioCtx = null;
-        function playBeep(type = 'success') {
-            if (!soundEnabled) return;
-            try {
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(type === 'success' ? 1050 : 420, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.11);
-            } catch (e) {}
-        }
-
-        // --- RICERCA AI ONLINE (COMPATIBILE CORS GITHUB PAGES) ---
-        async function callGeminiDirect(keyToUse, modelName, promptText, useSearch = false) {
-            const payload = {
-                contents: [{ parts: [{ text: promptText }] }]
-            };
-            if (useSearch) {
-                payload.tools = [{ google_search: {} }];
-            }
-
-            // Primo tentativo con parametro ?key= nell'URL (zero blocchi CORS preflight su GitHub Pages)
-            let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(keyToUse)}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-
-            // Secondo tentativo con header X-goog-api-key se il primo restituisce 400/401/403
-            if (!res.ok && (res.status === 400 || res.status === 401 || res.status === 403)) {
-                res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-goog-api-key": keyToUse
-                    },
-                    body: JSON.stringify(payload)
-                });
-            }
-            return res;
-        }
-
-        async function lookupBarcodeOnline(code) {
-            const cleanCode = code.trim();
-            const isImei = /^\d{15}$/.test(cleanCode);
-            const tac = isImei ? cleanCode.substring(0, 8) : "";
-
-            // 1. Tentativo su API pubblica gratuita (zero limiti di quota Gemini 429)
-            try {
-                if (isImei) {
-                    const tacRes = await fetch(`https://tacdb.io/api/v1/tac/${tac}`);
-                    if (tacRes.ok) {
-                        const tacData = await tacRes.json();
-                        const brand = tacData?.brand || tacData?.manufacturer || "";
-                        const model = tacData?.model || tacData?.device || "";
-                        if (model) {
-                            const fullModel = brand && !model.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${model}` : model;
-                            return { model: fullModel.trim(), gb: "N/D", color: "N/D" };
-                        }
-                    }
-                } else if (/^\d{8,14}$/.test(cleanCode)) {
-                    const eanRes = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${cleanCode}`);
-                    if (eanRes.ok) {
-                        const eanData = await eanRes.json();
-                        const title = eanData?.items?.[0]?.title || "";
-                        if (title) {
-                            return { model: title.split('-')[0].trim().slice(0, 45), gb: extractGb(title), color: "N/D" };
-                        }
-                    }
-                }
-            } catch (e) {}
-
-            // 2. Fallback su Gemini AI con una sola chiamata mirata
-            const apiKey = getActiveApiKey();
-            if (!apiKey) return null;
-
-            const promptText = isImei
-                ? `Smartphone TAC IMEI ${tac}. Rispondi SOLO JSON: {"model":"Modello esatto es. iPhone 15 Pro","gb":"N/D","color":"N/D"}`
-                : `Smartphone codice "${cleanCode}". Rispondi SOLO JSON: {"model":"Modello esatto","gb":"es. 128 GB o N/D","color":"Colore o N/D"}`;
-
-            try {
-                const response = await callGeminiDirect(apiKey, "gemini-2.5-flash", promptText, false);
-                if (!response || !response.ok) {
-                    const status = response ? response.status : "Rete";
-                    if (status === 429) return { error: "Limite richieste AI al minuto (429): seleziona modello dal menu e lo ricorderà" };
-                    return { error: `Errore AI (${status})` };
-                }
-
-                const data = await response.json();
-                const parts = data?.candidates?.[0]?.content?.parts || [];
-                const rawText = parts.map(p => p.text || "").join("\n");
-                const jsonMatch = rawText.match(/\{[\s\S]*?\}/);
-                if (!jsonMatch) return null;
-
-                const parsed = JSON.parse(jsonMatch[0]);
-                if (!parsed.model || parsed.model.toLowerCase().includes("sconosciuto")) return null;
-
-                return {
-                    model: parsed.model.trim(),
-                    gb: (parsed.gb && parsed.gb !== "N/D") ? parsed.gb.trim() : "N/D",
-                    color: (parsed.color && parsed.color !== "N/D") ? parsed.color.trim() : "N/D"
-                };
-            } catch (err) {
-                return { error: "Errore connessione AI" };
-            }
-        }
-
-        // --- PARSING & RICONOSCIMENTO ---
-        function cleanRawBarcode(raw) {
-            let s = raw.trim();
-            s = s.replace(/^(\]C1|\]E0|1P|IMEI:?|S\/N:?)\s*/i, '');
-            s = s.replace(/^\(01\)0*/, '');
-            return s.trim();
-        }
-
-        function extractGb(text) {
-            const match = text.match(/(\d{2,4})\s*(GB|TB)/i);
-            if (!match) return "N/D";
-            return `${match[1]} ${match[2].toUpperCase()}`;
-        }
-
-        function parseBarcodeLocal(rawInput) {
-            const code = cleanRawBarcode(rawInput);
-            const upper = code.toUpperCase();
-            const isImei = /^\d{15}$/.test(code);
-            const tac = isImei ? code.substring(0, 8) : null;
-
-            if (barcodeCatalog[code]) {
-                return { ...barcodeCatalog[code], code, isKnown: true };
-            }
-            if (tac && barcodeCatalog[tac]) {
-                return { ...barcodeCatalog[tac], code, isKnown: true };
-            }
-
-            const mpnMatch = upper.match(/\b([A-Z0-9]{5})(?:QL|LL|ZD|B|FS|DN|GH|HN|KH|PA|RM|SE|SL|TA|TH|TU|VC|X|Y|ZA|ZP)\/A\b/);
-            const mpnPrefix = mpnMatch ? mpnMatch[1] : upper.substring(0, 5);
-            if (APPLE_MPN_DB[mpnPrefix]) {
-                return {
-                    ...APPLE_MPN_DB[mpnPrefix],
-                    code,
-                    isKnown: true
-                };
-            }
-
-            if (tac && IMEI_TAC_DB[tac]) {
-                return {
-                    model: IMEI_TAC_DB[tac],
-                    gb: "N/D",
-                    color: "N/D",
-                    code,
-                    isKnown: true
-                };
-            }
-
-            if (upper.includes("IPHONE") || upper.includes("GALAXY") || upper.includes("REDMI") || upper.includes("XIAOMI") || upper.includes("PIXEL")) {
-                const gb = extractGb(code);
-                const cleanName = code.replace(/(\d{2,4})\s*(GB|TB)/i, '').trim();
-                return {
-                    model: cleanName || code,
-                    gb,
-                    color: "N/D",
-                    code,
-                    isKnown: true
-                };
-            }
-
-            return {
-                model: "Da associare (scrivi modello)",
-                gb: extractGb(code),
-                color: "N/D",
-                code,
-                isKnown: false
-            };
-        }
-
-        // --- REGISTRAZIONE SCANSIONE ---
-        async function registerScan(rawInput) {
-            if (!currentUser) {
-                openUserModal(true);
-                return;
-            }
-            const trimmed = rawInput.trim();
-            if (!trimmed) return;
-
-            const parsed = parseBarcodeLocal(trimmed);
-            const now = new Date();
-            const timeStr = now.toTimeString().split(' ')[0];
-
-            const newEntry = {
-                id: Date.now() + Math.random(),
-                time: timeStr,
-                model: parsed.model,
-                gb: parsed.gb || "N/D",
-                color: parsed.color || "N/D",
-                code: parsed.code,
-                isNew: true,
-                isSearching: !parsed.isKnown
-            };
-
-            scans.unshift(newEntry);
-            saveScans();
-            playBeep('success');
-            renderAll();
-
-            if (!parsed.isKnown) {
-                const aiResult = await lookupBarcodeOnline(parsed.code);
-                const target = scans.find(s => s.id === newEntry.id);
-                if (target) {
-                    target.isSearching = false;
-                    if (aiResult && aiResult.model) {
-                        target.model = aiResult.model;
-                        if (aiResult.gb && aiResult.gb !== "N/D") target.gb = aiResult.gb;
-                        if (aiResult.color && aiResult.color !== "N/D") target.color = aiResult.color;
-
-                        const keyToSave = /^\d{15}$/.test(parsed.code) ? parsed.code.substring(0, 8) : parsed.code;
-                        barcodeCatalog[keyToSave] = {
-                            model: target.model,
-                            gb: target.gb,
-                            color: target.color
-                        };
-                        saveCatalog();
-                        showToast(`AI: ${target.model} riconosciuto!`);
-                    } else if (aiResult && aiResult.error) {
-                        showToast(`${aiResult.error} - controlla Chiave AI`);
-                    }
-                    saveScans();
-                    renderAll();
-                }
-            }
-        }
-
-        // --- AGGIORNAMENTO RIGA & AUTO-APPRENDIMENTO ---
-        function updateScanField(id, field, value) {
-            const item = scans.find(s => s.id === id);
-            if (!item) return;
-
-            if (field === 'model' && value === '__CUSTOM__') {
-                const customName = prompt("Scrivi il nome esatto del modello:");
-                if (!customName || !customName.trim()) {
-                    renderAll();
-                    return;
-                }
-                item.model = customName.trim();
-            } else if (field === 'color' && value === '__CUSTOM__') {
-                const customColor = prompt("Scrivi il colore:");
-                if (!customColor || !customColor.trim()) {
-                    renderAll();
-                    return;
-                }
-                item.color = customColor.trim();
-            } else {
-                item[field] = value;
-            }
-
-            if (item.model && !item.model.startsWith("Da associare")) {
-                const isImei = /^\d{15}$/.test(item.code);
-                const catalogKey = isImei ? item.code.substring(0, 8) : item.code;
-
-                barcodeCatalog[catalogKey] = {
-                    model: item.model,
-                    gb: item.gb || "N/D",
-                    color: item.color || "N/D"
-                };
-                saveCatalog();
-
-                scans.forEach(s => {
-                    const sKey = /^\d{15}$/.test(s.code) ? s.code.substring(0, 8) : s.code;
-                    if (sKey === catalogKey && s.model.startsWith("Da associare")) {
-                        s.model = item.model;
-                        if (item.gb !== "N/D") s.gb = item.gb;
-                        if (item.color !== "N/D") s.color = item.color;
-                    }
-                });
-                showToast(`Salvato in memoria: ${item.model}`);
-            }
-
-            saveScans();
-            renderAll();
-        }
-
-        function deleteScan(id) {
-            scans = scans.filter(s => s.id !== id);
-            saveScans();
-            renderAll();
-            showToast("Riga eliminata");
-        }
-
-        // --- RENDERING UI ---
-        function renderAll() {
-            renderCounters();
-            renderSummary();
-            renderTable();
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function renderCounters() {
-            document.getElementById('totalDailyCount').textContent = scans.length;
-            const badge = document.getElementById('lastScannedBadge');
-            if (scans.length > 0) {
-                const last = scans[0];
-                const label = last.model.startsWith("Da associare") ? last.code : `${last.model} ${last.gb !== 'N/D' ? last.gb : ''}`;
-                badge.textContent = label.trim();
-            } else {
-                badge.textContent = "Nessuno";
-            }
-        }
-
-        function renderSummary() {
-            const container = document.getElementById('summaryList');
-            const countBadge = document.getElementById('uniqueModelsCount');
-
-            if (scans.length === 0) {
-                countBadge.textContent = "0 varianti";
-                container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">Nessun telefono sparato oggi.</div>`;
-                return;
-            }
-
-            const groups = {};
-            scans.forEach(s => {
-                const key = `${s.model}|||${s.gb}|||${s.color}`;
-                if (!groups[key]) {
-                    groups[key] = { model: s.model, gb: s.gb, color: s.color, count: 0 };
-                }
-                groups[key].count++;
-            });
-
-            const sorted = Object.values(groups).sort((a, b) => b.count - a.count);
-            countBadge.textContent = `${sorted.length} variant${sorted.length === 1 ? 'e' : 'i'}`;
-
-            container.innerHTML = sorted.map(g => {
-                const pct = Math.round((g.count / scans.length) * 100);
-                const isUnassigned = g.model.startsWith("Da associare");
-                return `
-                    <div class="p-3.5 rounded-2xl border ${isUnassigned ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20' : 'border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50'} space-y-2">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <p class="font-bold text-sm text-slate-900 dark:text-white leading-snug">${g.model}</p>
-                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">${g.gb}</span>
-                                    ${g.color && g.color !== 'N/D' ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${g.color}</span>` : ''}
-                                    <span class="text-[11px] text-slate-400 font-medium">${pct}%</span>
-                                </div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-extrabold text-sm text-slate-900 dark:text-white shrink-0">
-                                ${g.count} <span class="text-[10px] font-normal text-slate-400">pz</span>
-                            </span>
-                        </div>
-                        <div class="w-full h-1.5 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-blue-600 to-indigo-500 rounded-full" style="width: ${pct}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function renderTable() {
-            const tbody = document.getElementById('scansTableBody');
-            const emptyState = document.getElementById('emptyTableState');
-            const query = (document.getElementById('searchInput').value || '').toLowerCase().trim();
-
-            const filtered = scans.filter(s =>
-                s.model.toLowerCase().includes(query) ||
-                s.gb.toLowerCase().includes(query) ||
-                (s.color || '').toLowerCase().includes(query) ||
-                s.code.toLowerCase().includes(query)
-            );
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            const gbOptions = ["N/D", "32 GB", "64 GB", "128 GB", "256 GB", "512 GB", "1 TB", "2 TB"];
-
-            tbody.innerHTML = filtered.map((s) => {
-                const rowNum = scans.length - scans.indexOf(s);
-                const isUnassigned = s.model.startsWith("Da associare");
-                const animClass = s.isNew ? 'row-new' : '';
-                if (s.isNew) s.isNew = false;
-
-                const modelList = [...PRESET_MODELS];
-                if (!isUnassigned && !modelList.includes(s.model)) {
-                    modelList.unshift(s.model);
-                }
-
-                const modelOptionsHtml = `
-                    <option value="Da associare (scrivi modello)" ${isUnassigned ? 'selected' : ''}>${s.isSearching ? '⏳ Ricerca AI in corso...' : '-- Seleziona Modello --'}</option>
-                    ${modelList.map(m => `<option value="${m.replace(/"/g, '&quot;')}" ${s.model === m ? 'selected' : ''}>${m}</option>`).join('')}
-                    <option value="__CUSTOM__">+ Scrivi modello manuale...</option>
-                `;
-
-                const colorList = [...PRESET_COLORS];
-                if (s.color && s.color !== 'N/D' && !colorList.includes(s.color)) {
-                    colorList.unshift(s.color);
-                }
-
-                const colorOptionsHtml = `
-                    <option value="N/D" ${(!s.color || s.color === 'N/D') ? 'selected' : ''}>Colore N/D</option>
-                    ${colorList.map(c => `<option value="${c.replace(/"/g, '&quot;')}" ${s.color === c ? 'selected' : ''}>${c}</option>`).join('')}
-                    <option value="__CUSTOM__">+ Altro colore...</option>
-                `;
-
-                return `
-                    <tr class="${animClass} hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
-                        <td class="py-3 px-4 font-bold text-slate-400 text-xs">${rowNum}</td>
-                        <td class="py-3 px-3 text-xs font-mono text-slate-500 dark:text-slate-400">${s.time}</td>
-                        <td class="py-3 px-3">
-                            <select onchange="updateScanField(${s.id}, 'model', this.value)" class="w-full min-w-[180px] px-2.5 py-1.5 text-xs font-bold rounded-xl border ${isUnassigned ? 'border-amber-400 bg-amber-50/80 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white'} focus:outline-none focus:border-blue-500">
-                                ${modelOptionsHtml}
-                            </select>
-                        </td>
-                        <td class="py-3 px-3">
-                            <select onchange="updateScanField(${s.id}, 'gb', this.value)" class="w-full px-2 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500">
-                                ${gbOptions.map(g => `<option value="${g}" ${s.gb === g ? 'selected' : ''}>${g}</option>`).join('')}
-                            </select>
-                        </td>
-                        <td class="py-3 px-3">
-                            <select onchange="updateScanField(${s.id}, 'color', this.value)" class="w-full px-2 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none focus:border-blue-500">
-                                ${colorOptionsHtml}
-                            </select>
-                        </td>
-                        <td class="py-3 px-3">
-                            <span class="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700 select-all">${s.code}</span>
-                        </td>
-                        <td class="py-3 px-4 text-right">
-                            <button type="button" onclick="deleteScan(${s.id})" class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition" title="Elimina">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        // --- GESTIONE UTENTI, LOGIN, REGISTRAZIONE & RESET PASSWORD VIA EMAIL ---
-        function switchAuthTab(tab) {
-            const loginForm = document.getElementById('loginUserForm');
-            const regForm = document.getElementById('createUserForm');
-            const resetForm = document.getElementById('resetPasswordForm');
-            const tabLogin = document.getElementById('tabLoginBtn');
-            const tabReg = document.getElementById('tabRegisterBtn');
-            const tabReset = document.getElementById('tabResetBtn');
-            const errBox = document.getElementById('authErrorBox');
-
-            errBox.classList.add('hidden');
-            [loginForm, regForm, resetForm].forEach(f => f.classList.add('hidden'));
-            [tabLogin, tabReg, tabReset].forEach(b => {
-                b.className = "py-2 text-xs font-bold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition";
-            });
-
-            if (tab === 'login') {
-                loginForm.classList.remove('hidden');
-                tabLogin.className = "py-2 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm transition";
-            } else if (tab === 'register') {
-                regForm.classList.remove('hidden');
-                tabReg.className = "py-2 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm transition";
-            } else if (tab === 'reset') {
-                resetForm.classList.remove('hidden');
-                tabReset.className = "py-2 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-sm transition";
-            }
-        }
-
-        function showAuthError(msg) {
-            const box = document.getElementById('authErrorBox');
-            document.getElementById('authErrorText').textContent = msg;
-            box.classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function setActiveUser(user) {
-            currentUser = user;
-            localStorage.setItem(ACTIVE_USER_KEY, user.id);
-            document.getElementById('currentUserNameDisplay').textContent = user.username;
-            document.getElementById('sessionOwnerLabel').textContent = user.username;
-            document.getElementById('counterUserBadge').textContent = user.username;
-            document.getElementById('resetUserLabel').textContent = user.username;
-
-            scans = JSON.parse(localStorage.getItem(getUserScansKey(user.id)) || '[]');
-            // Ri-controlla eventuali righe rimaste "Da associare" con il database aggiornato
-            let updatedAny = false;
-            scans.forEach(s => {
-                if (s.model && s.model.startsWith("Da associare")) {
-                    const recheck = parseBarcodeLocal(s.code);
-                    if (recheck.isKnown) {
-                        s.model = recheck.model;
-                        if (recheck.gb !== "N/D") s.gb = recheck.gb;
-                        if (recheck.color !== "N/D") s.color = recheck.color;
-                        updatedAny = true;
-                    }
-                }
-            });
-            if (updatedAny) saveScans();
-
-            closeUserModal();
-            renderAll();
-            setTimeout(() => document.getElementById('scannerInput').focus(), 100);
-        }
-
-        function openUserModal(force = false) {
-            const modal = document.getElementById('userModal');
-            const closeBtn = document.getElementById('closeUserModalBtn');
-            modal.classList.remove('hidden');
-
-            if (force && !currentUser) {
-                closeBtn.classList.add('hidden');
-            } else {
-                closeBtn.classList.remove('hidden');
-            }
-
-            switchAuthTab(users.length === 0 ? 'register' : 'login');
-            renderSavedAccountsList();
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function closeUserModal() {
-            if (!currentUser) return;
-            document.getElementById('userModal').classList.add('hidden');
-        }
-
-        function renderSavedAccountsList() {
-            const box = document.getElementById('savedAccountsQuickBox');
-            const container = document.getElementById('usersListContainer');
-            if (users.length === 0) {
-                box.classList.add('hidden');
-                return;
-            }
-            box.classList.remove('hidden');
-            container.innerHTML = users.map(u => `
-                <button type="button" onclick="prefillLogin('${u.username.replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
-                    @${u.username}
-                </button>
-            `).join('');
-        }
-
-        function prefillLogin(username) {
-            switchAuthTab('login');
-            document.getElementById('loginUsernameInput').value = username;
-            document.getElementById('loginPasswordInput').focus();
-        }
-
-        document.getElementById('loginUserForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const loginId = document.getElementById('loginUsernameInput').value.trim().toLowerCase();
-            const pwd = document.getElementById('loginPasswordInput').value;
-
-            const found = users.find(u =>
-                (u.username.toLowerCase() === loginId || (u.email && u.email.toLowerCase() === loginId)) &&
-                u.password === pwd
-            );
-
-            if (!found) {
-                showAuthError("Username/Email o Password non corretti.");
-                return;
-            }
-            document.getElementById('loginPasswordInput').value = '';
-            setActiveUser(found);
-            showToast(`Benvenuto, ${found.username}!`);
-        });
-
-        document.getElementById('createUserForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const username = document.getElementById('newUserNameInput').value.trim();
-            const email = document.getElementById('newUserEmailInput').value.trim().toLowerCase();
-            const password = document.getElementById('newUserPasswordInput').value;
-
-            if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-                showAuthError("Questo Username esiste già. Scegline un altro.");
-                return;
-            }
-            if (users.some(u => u.email && u.email.toLowerCase() === email)) {
-                showAuthError("Questa Email è già associata a un account.");
-                return;
-            }
-
-            const newUser = {
-                id: 'usr_' + Date.now(),
-                username,
-                email,
-                password
-            };
-            users.push(newUser);
-            saveUsers();
-            e.target.reset();
-            setActiveUser(newUser);
-            showToast(`Account ${username} creato!`);
-        });
-
-        document.getElementById('resetPasswordForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const username = document.getElementById('resetUsernameInput').value.trim().toLowerCase();
-            const email = document.getElementById('resetEmailInput').value.trim().toLowerCase();
-            const newPwd = document.getElementById('resetNewPasswordInput').value;
-
-            const targetUser = users.find(u =>
-                u.username.toLowerCase() === username &&
-                u.email && u.email.toLowerCase() === email
-            );
-
-            if (!targetUser) {
-                showAuthError("Nessun account trovato con questa combinazione di Username ed Email.");
-                return;
-            }
-
-            targetUser.password = newPwd;
-            saveUsers();
-            e.target.reset();
-            setActiveUser(targetUser);
-            showToast("Password aggiornata con successo!");
-        });
-
-        // --- GESTIONE CHIAVE API ---
-        function updateApiKeyButtonUI() {
-            const btn = document.getElementById('apiKeyStatusBtn');
-            const label = document.getElementById('apiKeyBtnLabel');
-            if (getActiveApiKey()) {
-                btn.className = "flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition shadow-sm";
-                label.textContent = "AI Attiva";
-            } else {
-                btn.className = "flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition shadow-sm";
-                label.textContent = "Chiave AI";
-            }
-        }
-
-        function openApiKeyModal() {
-            document.getElementById('geminiApiKeyInput').value = getActiveApiKey();
-            document.getElementById('apiTestResult').classList.add('hidden');
-            document.getElementById('apiKeyModal').classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function closeApiKeyModal() {
-            document.getElementById('apiKeyModal').classList.add('hidden');
-        }
-
-        function clearApiKey() {
-            localStorage.removeItem('smartscan_gemini_key');
-            document.getElementById('geminiApiKeyInput').value = DEFAULT_API_KEY;
-            updateApiKeyButtonUI();
-            showToast("Ripristinata chiave AI predefinita");
-        }
-
-        async function testGeminiConnection() {
-            const box = document.getElementById('apiTestResult');
-            const keyVal = document.getElementById('geminiApiKeyInput').value.trim() || getActiveApiKey();
-            box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'bg-red-50', 'text-red-700', 'bg-amber-50', 'text-amber-700');
-            box.classList.add('bg-slate-100', 'text-slate-700');
-            box.textContent = "Verifica connessione AI in corso...";
-
-            const modelsToTest = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
-            let lastStatus = 0;
-            let lastMsg = "";
-
-            for (const modelName of modelsToTest) {
-                try {
-                    const res = await callGeminiDirect(keyVal, modelName, "Rispondi solo OK", false);
-                    if (res.ok) {
-                        box.className = "text-xs p-2.5 rounded-xl font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
-                        box.textContent = `✅ Connessione AI attiva (modello: ${modelName})!`;
-                        return;
-                    }
-                    lastStatus = res.status;
-                    const err = await res.json().catch(() => ({}));
-                    lastMsg = err?.error?.message || "";
-                } catch (e) {
-                    lastMsg = "Errore di rete / CORS";
-                }
-            }
-
-            if (lastStatus === 503) {
-                box.className = "text-xs p-2.5 rounded-xl font-semibold bg-amber-50 text-amber-800 border border-amber-200";
-                box.textContent = "⚠️ La chiave è valida, ma i server Google sono temporaneamente sovraccarichi (503). Riprova tra qualche secondo.";
-            } else {
-                box.className = "text-xs p-2.5 rounded-xl font-semibold bg-red-50 text-red-700 border border-red-200";
-                box.textContent = `❌ Errore ${lastStatus || ''}: ${lastMsg || 'Chiave non valida o esaurita'}`;
-            }
-        }
-
-        document.getElementById('apiKeyForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const val = document.getElementById('geminiApiKeyInput').value.trim();
-            if (val) {
-                localStorage.setItem('smartscan_gemini_key', val);
-            } else {
-                localStorage.removeItem('smartscan_gemini_key');
-            }
-            updateApiKeyButtonUI();
-            closeApiKeyModal();
-            showToast("Chiave AI salvata!");
-        });
-
-        // --- ARCHIVIO CODICI & ESPORTAZIONE EXCEL ---
-        function openCatalogModal() {
-            renderCatalogList();
-            document.getElementById('catalogModal').classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function closeCatalogModal() {
-            document.getElementById('catalogModal').classList.add('hidden');
-        }
-
-        function renderCatalogList() {
-            const container = document.getElementById('catalogList');
-            const entries = Object.entries(barcodeCatalog);
-            if (entries.length === 0) {
-                container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Nessun codice memorizzato.</div>`;
-                return;
-            }
-            container.innerHTML = entries.map(([code, info]) => `
-                <div class="p-3 flex justify-between items-center text-xs hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                    <div>
-                        <span class="font-mono font-bold text-blue-600 dark:text-blue-400">${code}</span>
-                        <span class="mx-1.5 text-slate-300">→</span>
-                        <strong class="text-slate-800 dark:text-white">${info.model}</strong>
-                        <span class="text-slate-500">(${info.gb || 'N/D'} • ${info.color || 'N/D'})</span>
-                    </div>
-                    <button type="button" onclick="deleteCatalogEntry('${code.replace(/'/g, "\\'")}')" class="text-red-500 hover:underline font-semibold">Rimuovi</button>
-                </div>
-            `).join('');
-        }
-
-        function deleteCatalogEntry(code) {
-            delete barcodeCatalog[code];
-            saveCatalog();
-            renderCatalogList();
-        }
-
-        document.getElementById('catalogForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const code = document.getElementById('catBarcode').value.trim();
-            const model = document.getElementById('catModel').value.trim();
-            const color = document.getElementById('catColor').value.trim() || "N/D";
-            const gb = document.getElementById('catGb').value;
-            if (!code || !model) return;
-            barcodeCatalog[code] = { model, gb, color };
-            saveCatalog();
-            e.target.reset();
-            renderCatalogList();
-            showToast("Codice aggiunto in archivio");
-        });
-
-        function exportToCSV() {
-            if (scans.length === 0) {
-                showToast("Nessuna scansione da esportare");
-                return;
-            }
-            const headers = ["#", "Ora", "Operatore", "Dispositivo", "Capacità", "Colore", "IMEI / Codice"];
-            const rows = scans.slice().reverse().map((s, i) => [
-                i + 1,
-                s.time,
-                currentUser ? currentUser.username : "",
-                `"${s.model.replace(/"/g, '""')}"`,
-                `"${s.gb}"`,
-                `"${(s.color || 'N/D').replace(/"/g, '""')}"`,
-                `="${s.code}"`
-            ]);
-            rows.push(["", "", "", "TOTALE PEZZI", scans.length, "", ""]);
-            const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map(r => r.join(";"))].join("\n");
-            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `Scansioni_${currentUser ? currentUser.username : 'Operatore'}_${todayStr}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast("File Excel CSV scaricato!");
-        }
-
-        function initTheme() {
-            const savedTheme = localStorage.getItem('smartscan_theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
-            document.documentElement.classList.toggle('dark', isDark);
-            const icon = document.getElementById('themeIcon');
-            if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
-        }
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('smartscan_theme', isDark ? 'dark' : 'light');
-            document.getElementById('themeIcon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
-            const btn = document.getElementById('soundBtn');
-            btn.innerHTML = soundEnabled
-                ? `<i data-lucide="volume-2" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i><span class="hidden sm:inline">Bip ON</span>`
-                : `<i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i><span class="hidden sm:inline">Bip OFF</span>`;
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function openResetModal() {
-            document.getElementById('resetModal').classList.remove('hidden');
-        }
-
-        function closeResetModal() {
-            document.getElementById('resetModal').classList.add('hidden');
-        }
-
-        function confirmReset() {
-            scans = [];
-            saveScans();
-            closeResetModal();
-            renderAll();
-            showToast("Foglio giornaliero azzerato");
-        }
-
-        let toastTimer = null;
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastMsg').textContent = msg;
-            toast.classList.remove('translate-y-24', 'opacity-0');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('translate-y-24', 'opacity-0');
-            }, 3200);
-        }
-
-        function simulateScan() {
-            const samples = ["351091211819333", "350615471234567", "354819209876543", "867613038754614"];
-            const pick = samples[Math.floor(Math.random() * samples.length)];
-            registerScan(pick);
-        }
-
-        // --- INIZIALIZZAZIONE ---
-        document.getElementById('scanForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const input = document.getElementById('scannerInput');
-            registerScan(input.value);
-            input.value = '';
-            input.focus();
-        });
-
-        document.getElementById('searchInput').addEventListener('input', renderTable);
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                closeUserModal();
-                closeCatalogModal();
-                closeResetModal();
-                closeApiKeyModal();
-            }
-        });
-
-        window.addEventListener('DOMContentLoaded', () => {
-            initTheme();
-            updateApiKeyButtonUI();
-
-            const dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-            const formattedDate = new Date().toLocaleDateString('it-IT', dateOptions);
-            document.getElementById('currentDateDisplay').textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
-
-            const savedUserId = localStorage.getItem(ACTIVE_USER_KEY);
-            const existingUser = users.find(u => u.id === savedUserId);
-            if (existingUser) {
-                setActiveUser(existingUser);
-            } else {
-                openUserModal(true);
-            }
-
-            if (window.lucide) lucide.createIcons();
-        });
-    </script>
+      });
+      const what = k[0] === 'tac' ? `TAC ${k[1]}` : `${k[0].toUpperCase()} ${k[1]}`;
+      toast(`Appreso ${what}${n ? ` · aggiornate altre ${n} righe` : ''}`, 'ok', 2500);
+    }
+  }
+  persist(); renderAll();
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+let optCache = null;
+function buildOptions() {
+  const o = (v, l) => `<option value="${esc(v)}">${esc(l ?? v)}</option>`;
+  let model = o('', '— Modello —');
+  Object.entries(MODELS).forEach(([b, list]) => { model += `<optgroup label="${b}">${list.map(m => o(m)).join('')}</optgroup>`; });
+  if (catalog.custom.models.length) model += `<optgroup label="Personalizzati">${catalog.custom.models.map(m => o(m)).join('')}</optgroup>`;
+  model += o('__manual__', '+ Scrivi manuale...');
+  const gb = o('', '— GB —') + [...GB_LIST, ...catalog.custom.gb].map(x => o(x)).join('') + o('__manual__', '+ Scrivi manuale...');
+  const color = o('', '— Colore —') + [...COLORS, ...catalog.custom.colors].map(x => o(x)).join('') + o('__manual__', '+ Scrivi manuale...');
+  optCache = { model, gb, color };
+}
+function statusBadge(r) {
+  if (r.status === 'pending') return `<span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300"><i data-lucide="loader" class="w-3 h-3 animate-spin"></i>Ricerca…</span>`;
+  if (r.status === 'ok') return `<span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"><i data-lucide="circle-check" class="w-3 h-3"></i>${esc(SRC_LABEL[r.src] || 'OK')}</span>`;
+  return `<span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"><i data-lucide="circle-alert" class="w-3 h-3"></i>Da associare</span>${r.brand ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(r.brand)}?</div>` : ''}`;
+}
+function renderTable() {
+  if (!optCache) buildOptions();
+  const q = $('#filter').value.trim().toLowerCase();
+  const list = q ? scans.filter(r => [r.code, r.brand, r.model, r.gb, r.color, TYPE_LABEL[r.type]].join(' ').toLowerCase().includes(q)) : scans;
+  const total = scans.length;
+  $('#tbody').innerHTML = list.map(r => {
+    const n = total - scans.indexOf(r);
+    const sub = r.type === 'imei' ? `TAC ${r.code.slice(0, 8)}` : r.type === 'mpn' && r.base !== r.code ? `base ${esc(r.base)}` : '';
+    return `<tr data-id="${r.id}" class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+      <td class="px-2 py-2 text-slate-400 text-xs align-top">${n}<div>${fmtTime(r.ts).slice(0, 5)}</div></td>
+      <td class="px-2 py-2 align-top"><div class="font-mono font-semibold">${esc(r.code)}</div>
+        <div class="text-[11px] text-slate-500"><span class="px-1 rounded bg-slate-200 dark:bg-slate-700">${TYPE_LABEL[r.type]}</span> ${sub}${r.valid ? '' : ' <span class="text-red-500 font-semibold">checksum?</span>'}</div></td>
+      <td class="px-2 py-2 align-top"><select class="sel" data-field="model">${optCache.model}</select></td>
+      <td class="px-2 py-2 align-top"><select class="sel" data-field="gb" style="min-width:6.5rem">${optCache.gb}</select></td>
+      <td class="px-2 py-2 align-top"><select class="sel" data-field="color">${optCache.color}</select></td>
+      <td class="px-2 py-2 align-top whitespace-nowrap">${statusBadge(r)}</td>
+      <td class="px-2 py-2 align-top whitespace-nowrap text-right">
+        ${r.status !== 'ok' ? `<button data-act="retry" title="Riconosci ora / Riprova" class="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 inline-flex items-center gap-1 text-xs font-medium"><i data-lucide="refresh-cw" class="w-4 h-4"></i><span class="hidden xl:inline">Riconosci</span></button>` : ''}
+        <button data-act="del" title="Elimina" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </td></tr>`;
+  }).join('');
+  // imposta i valori selezionati (aggiunge l'opzione se mancante)
+  $$('#tbody tr').forEach(tr => {
+    const r = scans.find(x => x.id === tr.dataset.id); if (!r) return;
+    tr.querySelectorAll('select').forEach(sel => {
+      const v = r[sel.dataset.field] || '';
+      if (v && ![...sel.options].some(o => o.value === v)) { const op = new Option(v, v); sel.insertBefore(op, sel.options[1]); }
+      sel.value = v; sel.classList.toggle('empty', !v && sel.dataset.field === 'model');
+    });
+  });
+  $('#emptyRow').classList.toggle('hidden', list.length > 0);
+  $('#emptyRow').textContent = scans.length ? 'Nessun risultato per il filtro.' : 'Nessuna scansione per oggi.';
+}
+function renderStats() {
+  const ok = scans.filter(r => r.status === 'ok').length;
+  $('#stTotal').textContent = scans.length;
+  $('#stOk').textContent = ok;
+  $('#stTodo').textContent = scans.length - ok;
+  $('#stModels').textContent = new Set(scans.filter(r => r.model).map(r => r.model)).size;
+}
+function renderSummary() {
+  if (!scans.length) { $('#summary').innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Il riepilogo apparirà qui.</p>'; return; }
+  const g = {};
+  scans.forEach(r => {
+    const key = r.model ? `${r.model}|${r.gb}|${r.color}` : '__todo__';
+    (g[key] = g[key] || { model: r.model, gb: r.gb, color: r.color, brand: r.brand, n: 0 }).n++;
+  });
+  const arr = Object.entries(g).sort((a, b) => (a[0] === '__todo__') - (b[0] === '__todo__') || b[1].n - a[1].n);
+  const tot = scans.length;
+  $('#summary').innerHTML = arr.map(([k, x]) => {
+    const pct = Math.round(x.n / tot * 100);
+    const todo = k === '__todo__';
+    return `<div>
+      <div class="flex items-baseline gap-2 text-sm">
+        <div class="mr-auto min-w-0"><div class="font-medium truncate ${todo ? 'text-amber-500' : ''}">${todo ? 'Da associare' : esc(x.model)}</div>
+        <div class="text-xs text-slate-500 truncate">${todo ? 'codici senza modello' : esc([x.gb || 'GB ?', x.color || 'colore ?'].join(' · '))}</div></div>
+        <div class="font-bold text-lg">${x.n}</div><div class="text-xs text-slate-500 w-9 text-right">${pct}%</div>
+      </div>
+      <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 mt-1 overflow-hidden"><div class="h-full rounded-full ${todo ? 'bg-amber-400' : 'bg-indigo-500'}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+function renderAiBadge() {
+  const b = $('#aiBadge'); if (!b) return;
+  const key = getKey();
+  let cls = 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400', txt = 'AI off';
+  if (key) {
+    if (Date.now() < aiCooldown || aiState === 'quota') { cls = 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'; txt = 'AI in pausa (quota)'; }
+    else if (aiState === 'error') { cls = 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'; txt = 'AI: chiave errata'; }
+    else { cls = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'; txt = 'AI attiva'; }
+  }
+  b.className = `text-[11px] px-2 py-1 rounded-full ${cls}`; b.textContent = txt;
+}
+function renderHeader() {
+  $('#uName').textContent = user ? user.username : '';
+  $('#dayLabel').textContent = new Date().toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+  const dark = document.documentElement.classList.contains('dark');
+  $('#btnTheme').innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+  $('#btnSound').innerHTML = `<i data-lucide="${settings.sound ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>`;
+  renderAiBadge();
+}
+function renderAll() { renderStats(); renderSummary(); renderTable(); renderHeader(); icons(); }
+
+/* ============================================================
+   FOCUS AUTOMATICO
+   ============================================================ */
+const anyModal = () => !!document.querySelector('.modal:not(.hidden)');
+function focusScan(forceIt) {
+  if (!user || anyModal()) return;
+  const a = document.activeElement;
+  if (!forceIt && a && a !== document.body && a.matches('select, textarea, input:not(#scanInput)')) return;
+  $('#scanInput').focus({ preventScroll: true });
+}
+
+/* ============================================================
+   AUTENTICAZIONE
+   ============================================================ */
+const users = () => LS.get(K.users, []) || [];
+async function hashPw(pw, salt) {
+  const data = new TextEncoder().encode(salt + '|' + pw);
+  if (window.crypto && crypto.subtle) {
+    const h = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381; for (const b of data) h = ((h * 33) ^ b) >>> 0; return 'x' + h.toString(16);
+}
+function newSalt() { const a = new Uint8Array(12); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); }
+function authMsg(t, type = 'error') {
+  const el = $('#authMsg');
+  el.className = `mb-3 text-sm rounded-lg px-3 py-2 ${type === 'error' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'}`;
+  el.textContent = t;
+}
+function showTab(t) {
+  $$('.tab-btn').forEach(b => {
+    const on = b.dataset.tab === t;
+    b.className = `tab-btn rounded-lg py-2 ${on ? 'bg-white dark:bg-slate-900 shadow text-indigo-600 dark:text-indigo-400' : 'text-slate-500'}`;
+  });
+  $('#fLogin').classList.toggle('hidden', t !== 'login');
+  $('#fRegister').classList.toggle('hidden', t !== 'register');
+  $('#fReset').classList.toggle('hidden', t !== 'reset');
+  $('#authMsg').classList.add('hidden');
+  const f = { login: '#fLogin', register: '#fRegister', reset: '#fReset' }[t];
+  setTimeout(() => { const i = $(f).querySelector('input'); if (i) i.focus(); }, 30);
+}
+function renderChips() {
+  const u = users();
+  $('#chips').innerHTML = u.length ? u.map(x => `<button type="button" data-chip="${esc(x.username)}" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 hover:bg-indigo-100"><i data-lucide="user" class="w-3 h-3"></i>${esc(x.username)}</button>`).join('') : '';
+  icons();
+}
+function startSession(u) {
+  user = { id: u.id, username: u.username, email: u.email };
+  LS.set(K.session, u.id);
+  day = today(); scans = loadScans();
+  $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
+  buildOptions();
+  // ri-controllo automatico delle righe rimaste "Da associare"
+  let fixed = 0;
+  scans.forEach(r => {
+    if (r.status === 'pending') r.status = r.model ? 'ok' : 'todo';
+    if (r.status !== 'ok') { const l = localLookup(r); if (l) { applyInfo(r, l); if (r.status === 'ok') fixed++; } }
+  });
+  persist(); renderAll(); focusScan(true);
+  if (fixed) toast(`${fixed} righe riconosciute dal catalogo appreso.`, 'ok');
+  scans.filter(r => r.status !== 'ok').reverse().forEach(r => enqueue(r.id));
+}
+function logout() {
+  LS.del(K.session); user = null; scans = []; queue.length = 0;
+  $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden');
+  renderChips(); showTab('login');
+}
+
+$('#fLogin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, id = f.id.value.trim().toLowerCase(), pw = f.pw.value;
+  const u = users().find(x => x.username.toLowerCase() === id || x.email.toLowerCase() === id);
+  if (!u || (await hashPw(pw, u.salt)) !== u.hash) return authMsg('Credenziali non corrette.');
+  f.reset(); startSession(u);
+});
+$('#fRegister').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, username = f.username.value.trim(), email = f.email.value.trim().toLowerCase();
+  if (!/^[\w.\-]{3,30}$/.test(username)) return authMsg('Username: 3-30 caratteri (lettere, numeri, . _ -).');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return authMsg('Email non valida.');
+  if (f.pw.value.length < 4) return authMsg('Password troppo corta (min 4).');
+  if (f.pw.value !== f.pw2.value) return authMsg('Le password non coincidono.');
+  const list = users();
+  if (list.some(x => x.username.toLowerCase() === username.toLowerCase())) return authMsg('Username già usato su questo dispositivo.');
+  if (list.some(x => x.email.toLowerCase() === email)) return authMsg('Email già registrata su questo dispositivo.');
+  const salt = newSalt();
+  const u = { id: uid(), username, email, salt, hash: await hashPw(f.pw.value, salt), created: Date.now() };
+  list.push(u); LS.set(K.users, list); f.reset(); startSession(u);
+});
+$('#fReset').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, list = users();
+  const u = list.find(x => x.username.toLowerCase() === f.username.value.trim().toLowerCase() && x.email.toLowerCase() === f.email.value.trim().toLowerCase());
+  if (!u) return authMsg('Username ed email non corrispondono a nessun account su questo dispositivo.');
+  if (f.pw.value.length < 4) return authMsg('Password troppo corta (min 4).');
+  u.salt = newSalt(); u.hash = await hashPw(f.pw.value, u.salt);
+  LS.set(K.users, list); f.reset(); startSession(u); toast('Password aggiornata.', 'ok');
+});
+$$('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('#chips').addEventListener('click', e => {
+  const c = e.target.closest('[data-chip]'); if (!c) return;
+  $('#fLogin').id.value = c.dataset.chip; $('#fLogin').pw.focus();
+});
+
+/* ============================================================
+   EVENTI APP
+   ============================================================ */
+const scanInput = $('#scanInput');
+scanInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === 'Tab') {
+    e.preventDefault();
+    const v = scanInput.value; scanInput.value = '';
+    if (v.trim()) handleScan(v);
+  }
+});
+$('#btnSim').addEventListener('click', () => { simulate(); focusScan(true); });
+
+$('#tbody').addEventListener('change', e => {
+  const sel = e.target.closest('select[data-field]'); if (!sel) return;
+  const row = scans.find(r => r.id === sel.closest('tr').dataset.id); if (!row) return;
+  const f = sel.dataset.field; let v = sel.value;
+  if (v === '__manual__') {
+    const label = { model: 'Modello', gb: 'Capacità (es. 256 GB)', color: 'Colore' }[f];
+    v = (prompt(`${label}:`, row[f] || '') || '').trim();
+    if (!v) { renderAll(); focusScan(true); return; }
+    if (f === 'gb') v = matchGB(v) || v;
+    addCustom(f, v); buildOptions();
+  }
+  setField(row, f, v);
+  focusScan(true);
+});
+$('#tbody').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const row = scans.find(r => r.id === b.closest('tr').dataset.id); if (!row) return;
+  if (b.dataset.act === 'del') {
+    if (!confirm(`Eliminare ${row.code}?`)) return;
+    scans = scans.filter(r => r !== row); persist(); renderAll(); focusScan(true); return;
+  }
+  if (b.dataset.act === 'retry') {
+    const k = catKey(row); if (k) aiTried.delete(k.join(':'));
+    if (Date.now() < aiCooldown) toast(`AI in pausa per quota: riprova tra ${Math.ceil((aiCooldown - Date.now()) / 1000)} s.`, 'warn');
+    const before = row.status;
+    const l = localLookup(row); if (l) { applyInfo(row, l); persist(); renderAll(); }
+    if (row.status === 'ok') { toast('Riconosciuto dal catalogo.', 'ok'); focusScan(true); return; }
+    if (row.type !== 'ean' && !getKey()) toast('Nessuna fonte online gratuita per questo tipo di codice: scegli dai menu (verrà appreso) o inserisci una chiave AI.', 'info', 5000);
+    else enqueue(row.id, true);
+    focusScan(true);
+  }
+});
+$('#btnRetryAll').addEventListener('click', () => {
+  const todo = scans.filter(r => r.status !== 'ok');
+  if (!todo.length) return toast('Tutte le righe sono già riconosciute.', 'ok');
+  todo.forEach(r => { const k = catKey(r); if (k) aiTried.delete(k.join(':')); enqueue(r.id, true); });
+  toast(`Ricerca avviata per ${todo.length} righe.`);
+});
+$('#filter').addEventListener('input', () => { renderTable(); icons(); });
+
+$('#btnTheme').addEventListener('click', () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  settings.theme = dark ? 'dark' : 'light'; saveSettings(); renderHeader(); icons(); focusScan(true);
+});
+$('#btnSound').addEventListener('click', () => {
+  settings.sound = !settings.sound; saveSettings(); renderHeader(); icons(); if (settings.sound) beep('ok'); focusScan(true);
+});
+$('#btnLogout').addEventListener('click', logout);
+$('#btnReset').addEventListener('click', () => {
+  if (!scans.length) return toast('La giornata è già vuota.');
+  if (!confirm(`Azzerare tutte le ${scans.length} scansioni di oggi per ${user.username}? L'operazione non è reversibile (esporta prima l'Excel).`)) return;
+  scans = []; LS.del(scansKey(user.id, day)); renderAll(); toast('Giornata azzerata.', 'ok'); focusScan(true);
+});
+
+/* ---------- Export CSV per Excel ---------- */
+$('#btnExport').addEventListener('click', () => {
+  if (!scans.length) return toast('Nessuna scansione da esportare.', 'warn');
+  const q = v => { v = String(v ?? ''); return /[;"\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const txt = v => /^\d+$/.test(v) ? `="${v}"` : q(v);
+  const head = ['N.', 'Data', 'Ora', 'Operatore', 'Tipo', 'Codice', 'TAC', 'Marca', 'Modello', 'Capacità', 'Colore', 'Stato', 'Fonte'];
+  const lines = [...scans].reverse().map((r, i) => [
+    i + 1, fmtDay(day), fmtTime(r.ts), q(r.op), TYPE_LABEL[r.type], txt(r.code), r.type === 'imei' ? txt(r.code.slice(0, 8)) : '',
+    q(r.brand), q(r.model), q(r.gb), q(r.color), r.status === 'ok' ? 'Riconosciuto' : 'Da associare', q(SRC_LABEL[r.src] || '')
+  ].join(';'));
+  lines.push(['TOTALE PEZZI', '', '', '', '', scans.length, '', '', '', '', '', '', ''].join(';'));
+  const csv = '﻿' + [head.join(';'), ...lines].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `SmartScan_${user.username}_${day}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('File Excel (CSV) esportato.', 'ok');
+});
+
+/* ---------- Modali ---------- */
+function openModal(id) { $(id).classList.remove('hidden'); icons(); }
+function closeModals() { $$('.modal').forEach(m => m.classList.add('hidden')); focusScan(true); }
+$$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && anyModal()) closeModals(); });
+
+$('#btnKey').addEventListener('click', () => {
+  $('#keyInput').value = getKey(); $('#modelsInput').value = settings.aiModels;
+  $('#optDup').checked = settings.allowDup; $('#optTacVar').checked = settings.tacVariant;
+  $('#keyTestMsg').textContent = ''; openModal('#mKey'); $('#keyInput').focus();
+});
+$('#btnKeySave').addEventListener('click', () => {
+  const k = $('#keyInput').value.trim();
+  if (k) LS.set(K.key, k); else LS.del(K.key);
+  settings.aiModels = $('#modelsInput').value.trim() || 'gemini-2.5-flash,gemini-2.0-flash';
+  settings.allowDup = $('#optDup').checked; settings.tacVariant = $('#optTacVar').checked;
+  saveSettings(); aiState = ''; aiCooldown = 0; aiTried.clear();
+  closeModals(); renderAll(); toast('Impostazioni salvate.', 'ok');
+  if (k) scans.filter(r => r.status !== 'ok').reverse().forEach(r => enqueue(r.id));
+});
+$('#btnKeyClear').addEventListener('click', () => { LS.del(K.key); $('#keyInput').value = ''; aiState = ''; renderAiBadge(); toast('Chiave rimossa.'); });
+$('#btnKeyTest').addEventListener('click', async () => {
+  const k = $('#keyInput').value.trim(); const msg = $('#keyTestMsg');
+  if (!k) { msg.textContent = 'Inserisci prima una chiave.'; return; }
+  msg.className = 'text-xs text-slate-500'; msg.textContent = 'Verifica in corso…';
+  try {
+    const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } }, 10000);
+    if (r.ok) { msg.className = 'text-xs text-emerald-600'; msg.textContent = 'Chiave valida (la verifica non consuma quota di generazione).'; }
+    else { msg.className = 'text-xs text-red-600'; msg.textContent = `Chiave non accettata (HTTP ${r.status}).`; }
+  } catch (e) { msg.className = 'text-xs text-red-600'; msg.textContent = 'Impossibile contattare Google: controlla la connessione.'; }
+});
+
+/* ---------- Archivio codici ---------- */
+function renderArchive() {
+  const q = $('#archSearch').value.trim().toLowerCase();
+  const rows = [];
+  ['tac', 'ean', 'mpn'].forEach(t => Object.entries(catalog[t]).forEach(([code, e]) => rows.push({ t, code, ...e })));
+  rows.sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const list = q ? rows.filter(r => [r.code, r.brand, r.model, r.gb, r.color].join(' ').toLowerCase().includes(q)) : rows;
+  $('#archCount').textContent = `(${rows.length} appresi + ${Object.keys(SEED_TAC).length} TAC di base)`;
+  $('#archList').innerHTML = list.length ? `<table class="w-full"><thead class="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800 sticky top-0"><tr><th class="text-left p-2">Tipo</th><th class="text-left p-2">Codice</th><th class="text-left p-2">Dispositivo</th><th class="text-left p-2">Fonte</th><th></th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800">` +
+    list.map(r => `<tr><td class="p-2 text-xs">${r.t.toUpperCase()}</td><td class="p-2 font-mono">${esc(r.code)}</td>
+      <td class="p-2">${esc([r.brand, r.model].filter(Boolean).join(' '))}<div class="text-xs text-slate-500">${esc([r.gb, r.color].filter(Boolean).join(' · '))}</div></td>
+      <td class="p-2 text-xs">${esc(SRC_LABEL[r.src] || '')}</td>
+      <td class="p-2 text-right"><button data-del="${r.t}|${esc(r.code)}" class="p-1 text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join('') + '</tbody></table>'
+    : '<p class="p-6 text-center text-slate-400">Nessun codice appreso. Associa un modello dalla tabella o importa un elenco.</p>';
+  icons();
+}
+$('#btnArchive').addEventListener('click', () => { $('#archSearch').value = ''; renderArchive(); openModal('#mArchive'); });
+$('#archSearch').addEventListener('input', renderArchive);
+$('#archList').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const [t, code] = b.dataset.del.split('|');
+  if (!confirm(`Rimuovere ${t.toUpperCase()} ${code} dal catalogo?`)) return;
+  delete catalog[t][code]; saveCatalog(); renderArchive();
+});
+$('#btnArchExport').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(catalog, null, 1)], { type: 'application/json' }));
+  a.download = `SmartScan_catalogo_${today()}.json`; document.body.appendChild(a); a.click(); a.remove();
+});
+$('#archImportFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text()); let n = 0;
+    ['tac', 'ean', 'mpn'].forEach(t => Object.entries(data[t] || {}).forEach(([c, v]) => { if (v && (v.model || v.brand)) { catalog[t][c] = v; n++; } }));
+    ['models', 'gb', 'colors'].forEach(t => (data.custom?.[t] || []).forEach(v => { if (!catalog.custom[t].includes(v)) catalog.custom[t].push(v); }));
+    saveCatalog(); buildOptions(); renderArchive(); recheckAll(); toast(`Importati ${n} codici.`, 'ok');
+  } catch (err) { toast('File JSON non valido.', 'error'); }
+  e.target.value = '';
+});
+$('#btnArchCsv').addEventListener('click', () => {
+  const lines = $('#archCsv').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let n = 0, bad = 0;
+  lines.forEach(l => {
+    const p = l.split(/[;\t]/).map(x => x.trim().replace(/^="?|"$/g, ''));
+    let code = cleanCode(p[0]); const model = matchModel(p[1]) || p[1];
+    if (!code || !model) { bad++; return; }
+    let t;
+    if (/^\d{8}$/.test(code) && !eanCheck(code)) t = 'tac';
+    else if (/^\d{15}$/.test(code)) { t = 'tac'; code = code.slice(0, 8); }
+    else if (/^\d{8}$/.test(code)) t = 'tac';
+    else if (/^\d{12,14}$/.test(code)) { t = 'ean'; if (code.length === 14 && code[0] === '0') code = code.slice(1); }
+    else { const c = classify(code); if (c.type === 'mpn') { t = 'mpn'; code = c.base; } }
+    if (!t) { bad++; return; }
+    const gb = matchGB(p[2] || '') || (p[2] || ''), color = matchColor(p[3] || '') || (p[3] || '');
+    const e = { brand: brandOf(model), model, src: 'learned', updated: Date.now() };
+    if (gb) e.gb = gb; if (color) e.color = color;
+    if (!brandOf(model)) addCustom('model', model);
+    catalog[t][code] = e; n++;
+  });
+  saveCatalog(); buildOptions(); renderArchive(); recheckAll();
+  toast(`Importate ${n} righe${bad ? `, ${bad} ignorate` : ''}.`, n ? 'ok' : 'warn');
+  if (n) $('#archCsv').value = '';
+});
+function recheckAll() {
+  let n = 0;
+  scans.forEach(r => { if (r.status !== 'ok') { const l = localLookup(r); if (l) { applyInfo(r, l); if (r.status === 'ok') n++; } } });
+  if (n) { persist(); toast(`${n} righe della giornata riconosciute.`, 'ok'); }
+  renderAll();
+}
+
+/* ---------- Focus, cambio giorno, avvio ---------- */
+document.addEventListener('click', e => {
+  if (!user || anyModal()) return;
+  if (e.target.closest('select, input, textarea, label, a')) return;
+  setTimeout(() => focusScan(), 0);
+});
+setInterval(() => {
+  if (!user) return;
+  if (today() !== day) {
+    day = today(); scans = loadScans(); queue.length = 0; renderAll();
+    toast('Nuova giornata: contatore ripartito da zero.', 'info', 5000);
+  }
+  if (aiCooldown && Date.now() >= aiCooldown) { aiCooldown = 0; if (aiState === 'quota') setAiState(''); }
+  focusScan();
+}, 2000);
+
+(function init() {
+  icons();
+  const sid = LS.get(K.session, null);
+  const u = sid && users().find(x => x.id === sid);
+  if (u) startSession(u);
+  else { renderChips(); showTab(users().length ? 'login' : 'register'); }
+})();
+</script>
 </body>
 </html>

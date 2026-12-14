@@ -14,7 +14,7 @@
 <title>Registro IMEI giornate</title>
 <meta name="claude:search" content="Visualizzatore giornaliero dei registri IMEI letti con una pistola barcode: si sceglie un giorno e si vedono tutte le letture con ora, tipo di lavoro (intervento o pompa batteria), doppioni e note. Legge i file dalla cartella Registro IMEI di Google Drive. Stile gaming scuro con accenti neon, contatori luminosi e log delle letture come un feed di gioco. Simile a un pannello statistiche, un diario di lavoro o uno storico scansioni.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: gaming, notturno, energico ma leggibile: un HUD da laboratorio riparazioni.
    IDEA: il pannello statistiche di un videogioco: ogni giornata è una "partita" con punteggi e log degli eventi.
@@ -351,17 +351,32 @@ function renderUsers(){
   $('usersBar').classList.toggle('hid', list.length < 1);
   $('users').innerHTML = list.map(u => `<button role="tab" data-user="${esc(u.v)}" aria-selected="${u.v === user}">${esc(u.n)}</button>`).join('');
 }
+// ---------- memoria sul telefono: apre subito con gli ultimi dati, poi aggiorna ----------
+const CK = k => 'rimei_c_' + (cfg.url || '').slice(-14) + '_' + k;
+function cget(k){ try { return JSON.parse(localStorage.getItem(CK(k))); } catch (e) { return null; } }
+function cset(k, v){
+  try { localStorage.setItem(CK(k), JSON.stringify(v)); }
+  catch (e) {   // memoria piena: tolgo le giornate salvate e riprovo
+    try { Object.keys(localStorage).filter(x => x.indexOf('rimei_c_') === 0 && x.indexOf('_g_') > 0).forEach(x => localStorage.removeItem(x)); localStorage.setItem(CK(k), JSON.stringify(v)); } catch (e2) {}
+  }
+}
+let forceNet = false;
+const inflight = {};
+function applyUsers(j){
+  if (!j || !Array.isArray(j.utenti)) { users = []; user = ''; renderUsers(); return; }   // script senza nickname
+  users = j.utenti.map(n => ({ v: n, n }));
+  if (j.senzaNome) users.push({ v: '', n: 'Senza nome' });
+  if (!users.some(u => u.v === user)) user = users.length ? users[0].v : '';
+  try { localStorage.setItem('rimei_user', user); } catch (e) {}
+  renderUsers();
+}
 async function loadUsers(){
   try {
     const j = await api({ azione: 'utenti' });
-    if (!Array.isArray(j.utenti)) { users = []; user = ''; renderUsers(); return; }   // script senza nickname
-    users = j.utenti.map(n => ({ v: n, n }));
-    if (j.senzaNome) users.push({ v: '', n: 'Senza nome' });
-    if (!users.some(u => u.v === user)) user = users.length ? users[0].v : '';
-    try { localStorage.setItem('rimei_user', user); } catch (e) {}
-    renderUsers();
+    cset('u', j);
+    applyUsers(j);
   } catch (e) {
-    if (/azione sconosciuta/.test(e && e.message)) { users = []; user = ''; renderUsers(); return; }   // script senza nickname
+    if (/azione sconosciuta/.test(e && e.message)) { cset('u', { old: true }); users = []; user = ''; renderUsers(); return; }   // script senza nickname
     users = users || []; if (user == null) user = ''; renderUsers(); throw e;
   }
 }
@@ -404,45 +419,83 @@ $('cfgSave').addEventListener('click', async () => {
   } catch (e) { m.style.color = 'var(--r)'; m.textContent = 'Non collegato: ' + (e && e.message ? e.message : e); }
 });
 let folderUrl = '', listTimer = null, dayTimer = null;
+function applyList(res, cached){
+  folderUrl = res.folder || '';
+  days = (res.days || []).map(d => ({ day: d.day, xlsx: d.xlsx ? { url: d.xlsx } : null, folder: folderUrl }));
+  const n = new Date();
+  st((user ? user + ' · ' : '') + (days.length ? days.length + (days.length === 1 ? ' giornata' : ' giornate') + (cached ? ' · aggiorno…' : ' · aggiornato alle ' + pad(n.getHours()) + ':' + pad(n.getMinutes()))
+                   : 'Nessuna giornata salvata ancora: collega il programma del PC.'));
+  if (!days.length) { cur = null; renderStrip(); render(); return; }
+  if (!cur || !days.some(d => d.day === cur)) cur = days[0].day;
+  renderStrip();
+}
 async function loadList(quiet){
-  if (!quiet) st('Leggo la cartella «Registro IMEI»…');
+  const u = user || '';
+  const cached = cget('l_' + u);
+  if (cached && !days.length) { applyList(cached, true); if (cur) { showDay(cur); render(); } }
+  else if (!quiet && !cached) st('Leggo la cartella «Registro IMEI»…');
   try {
     const res = await call('elencoGiorni');
-    folderUrl = res.folder || '';
-    days = (res.days || []).map(d => ({ day: d.day, xlsx: d.xlsx ? { url: d.xlsx } : null, folder: folderUrl, upd: d.upd }));
-    const n = new Date();
-    st((user ? user + ' · ' : '') + (days.length ? days.length + (days.length === 1 ? ' giornata' : ' giornate') + ' · aggiornato alle ' + pad(n.getHours()) + ':' + pad(n.getMinutes())
-                   : 'Nessuna giornata salvata ancora: collega il programma del PC.'));
-    if (!days.length) { cur = null; renderStrip(); render(); return; }
-    if (!cur || !days.some(d => d.day === cur)) cur = days[0].day;
-    renderStrip();
-    if (!rowsByDay[cur] || !quiet) loadDay(cur, quiet);
+    if ((user || '') !== u) return;   // nel frattempo hai cambiato operatore
+    cset('l_' + u, { folder: res.folder, days: res.days });
+    applyList(res, false);
+    if (cur) loadDay(cur, true);
   } catch (e) {
     const msg = e && e.message ? e.message : String(e);
-    st((/fetch|network|Failed/i.test(msg) ? 'Nessuna connessione a internet' : 'Non riesco a leggere il Drive: ' + msg), true);
+    st((/fetch|network|Failed/i.test(msg) ? 'Nessuna connessione a internet' + (cached ? ': vedi i dati salvati' : '') : 'Non riesco a leggere il Drive: ' + msg), true);
     if (/chiave|aggiornato|non valida/.test(msg)) openCfg(msg);
   }
 }
-async function loadDay(day, quiet){
-  cur = day; renderStrip();
-  if (!rowsByDay[day]) render();
-  try {
-    const txt = await call('leggiGiorno', day);
-    rowsByDay[day] = decorate(parseCsv(txt || ''));
-    if (cur === day) render();
-  } catch (e) {
-    if (cur === day && !rowsByDay[day]) $('log').innerHTML = '<li class="empty">' + esc('Non riesco a leggere questa giornata: ' + (e && e.message ? e.message : e)) + '</li>';
-  }
+// mostra subito la giornata se è in memoria
+function showDay(day){
+  if (rowsByDay[day]) return true;
+  const c = cget('g_' + (user || '') + '_' + day);
+  if (c != null) { rowsByDay[day] = decorate(parseCsv(c)); return true; }
+  return false;
 }
-function reload(){ rowsByDay = {}; startAll(); }
-async function startAll(){
+async function fetchDay(day){
+  const u = user || '', key = u + '|' + day;
+  if (inflight[key]) return inflight[key];
+  inflight[key] = call('leggiGiorno', day).then(txt => {
+    txt = txt || '';
+    const old = cget('g_' + u + '_' + day);
+    cset('g_' + u + '_' + day, txt);
+    return { txt, changed: old !== txt, u };
+  }).finally(() => { delete inflight[key]; });
+  return inflight[key];
+}
+async function loadDay(day, quiet){
+  cur = day;
+  const had = showDay(day);
+  renderStrip(); render();
+  const past = day < todayKey();
+  if (!(had && past && !forceNet)) {   // i giorni passati in memoria non cambiano: niente attesa
+    try {
+      const r = await fetchDay(day);
+      if ((user || '') !== r.u) return;
+      if (r.changed || !rowsByDay[day]) { rowsByDay[day] = decorate(parseCsv(r.txt)); if (cur === day) render(); }
+    } catch (e) {
+      if (cur === day && !rowsByDay[day]) $('log').innerHTML = '<li class="empty">' + esc('Non riesco a leggere questa giornata: ' + (e && e.message ? e.message : e)) + '</li>';
+    }
+  }
+  // precarico il giorno prima, così la freccia ‹ è istantanea
+  const i = days.findIndex(d => d.day === day), prev = days[i + 1];
+  if (prev && cget('g_' + (user || '') + '_' + prev.day) == null) fetchDay(prev.day).catch(() => {});
+}
+function reload(){ rowsByDay = {}; startAll(true); }
+async function startAll(force){
+  forceNet = !!force;
+  const cu = cget('u');
+  if (cu && !users) { if (cu.old) { users = []; user = ''; renderUsers(); } else applyUsers(cu); }
+  const before = user;
+  const listP = before != null ? loadList(false) : null;   // elenco e operatori insieme, non uno dopo l'altro
   try { await loadUsers(); } catch (e) {
     const msg = e && e.message ? e.message : String(e);
     st((/fetch|network|Failed/i.test(msg) ? 'Nessuna connessione a internet' : 'Non riesco a leggere il Drive: ' + msg), true);
     if (/chiave|aggiornato|non valida|link|accedere|errore/.test(msg)) openCfg(msg);
     return;
   }
-  loadList(false);
+  if (listP === null || user !== before) { days = []; loadList(false); }
 }
 
 // ---------- comandi ----------

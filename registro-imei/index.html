@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Registro IMEI">
+<meta name="theme-color" content="#07090d">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Registro IMEI giornate</title>
+<meta name="claude:search" content="Visualizzatore giornaliero dei registri IMEI letti con una pistola barcode: si sceglie un giorno e si vedono tutte le letture con ora, tipo di lavoro (intervento o pompa batteria), doppioni e note. Legge i file dalla cartella Registro IMEI di Google Drive. Stile gaming scuro con accenti neon, contatori luminosi e log delle letture come un feed di gioco. Simile a un pannello statistiche, un diario di lavoro o uno storico scansioni.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gaming, notturno, energico ma leggibile: un HUD da laboratorio riparazioni.
+   IDEA: il pannello statistiche di un videogioco: ogni giornata è una "partita" con punteggi e log degli eventi.
+   PICTURE: il pannello della giornata con i contatori luminosi e il log delle letture come un feed di gioco.
+   COLOUR and TYPE: carbonio #07090d, ciano neon #19f0ff, magenta #ff2bd6, lime #3dff7a, rosso #ff3b5c, arancio #ffb020, viola #a96bff; Orbitron titoli, Rajdhani testo, Share Tech Mono per gli IMEI.
+   LAYOUT: barra HUD in alto con giornate a "livelli", pannello centrale a una colonna, legenda in fondo. */
+:root{color-scheme:dark;--bg:#07090d;--paper:#0e131b;--panel:#111824;--ink:#e9f3ff;--mut:#8ea3b8;--rule:#1f2b3a;--ac:#19f0ff;--ac2:#ff2bd6;--soft:#0f2230;--bad:#ff6b81;--g:#3dff7a;--r:#ff3b5c;--o:#ffb020;--v:#a96bff;--st:#9fc7ff}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:17px/1.45 Rajdhani,system-ui,sans-serif;font-weight:500;overflow-x:clip;
+ background:radial-gradient(900px 500px at 85% -10%,rgba(255,43,214,.16),transparent 60%),radial-gradient(800px 500px at 0% 0%,rgba(25,240,255,.14),transparent 60%),
+ repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px),var(--bg);background-attachment:fixed}
+h1,h2,.big{font-family:Orbitron,"Rajdhani",sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0;letter-spacing:.02em}
+button,input{font:inherit;font-size:16px;color:inherit}
+input{min-height:44px;padding:9px 12px;border:1px solid var(--rule);border-radius:6px;background:#0a0f16;width:100%;font-weight:600}
+input:focus{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac),0 0 14px rgba(25,240,255,.35);outline:none}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);cursor:pointer;font-weight:700;white-space:nowrap;letter-spacing:.04em}
+button:hover{border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.mono{font-family:"Share Tech Mono",ui-monospace,monospace}
+.hid{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:calc(18px + env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px)) 0 max(5vw,16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--rule);background:linear-gradient(180deg,rgba(14,19,27,.95),rgba(7,9,13,.6))}
+.top .row{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{flex:none;filter:drop-shadow(0 0 10px rgba(25,240,255,.55))}
+.top h1{font-size:clamp(26px,4.6vw,40px);color:#fff;text-shadow:0 0 18px rgba(25,240,255,.45)}
+.top h1 small{display:block;font:700 13px/1.4 Rajdhani,sans-serif;letter-spacing:.32em;color:var(--ac2);margin-top:4px;text-shadow:0 0 10px rgba(255,43,214,.6)}
+#st{font-size:14px;color:var(--mut);max-width:440px;padding:6px 12px;border:1px solid var(--rule);border-radius:6px;background:rgba(10,15,22,.7)}
+#st::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);margin-right:8px;vertical-align:1px}
+#st.bad::before{background:var(--r);box-shadow:0 0 8px var(--r)}
+.hdr-r{display:flex;gap:8px;align-items:center}
+#gear{min-width:44px;padding:0;display:grid;place-items:center;border-color:var(--rule);background:rgba(10,15,22,.7)}
+.ov{position:fixed;inset:0;background:rgba(3,5,8,.86);display:grid;place-items:center;padding:16px;z-index:9}
+.box{width:min(520px,100%);background:var(--panel);border:1px solid var(--ac);border-radius:4px;padding:22px;box-shadow:0 0 40px -10px var(--ac);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.box h2{font-size:22px;color:#fff;margin-bottom:10px}
+.box label{display:block;font-size:13px;color:var(--mut);letter-spacing:.12em;text-transform:uppercase;font-weight:700;margin:14px 0 6px}
+.box .row2{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.box .row2 .go{border-color:var(--ac);color:#04121a;background:var(--ac);box-shadow:0 0 16px -4px var(--ac)}
+#cfgMsg{margin-top:12px;font-size:15px;min-height:1.4em}
+.users{max-width:980px;margin:14px auto 0;display:flex;align-items:center;gap:10px}
+.users>span{font:700 12px Orbitron,sans-serif;letter-spacing:.18em;color:var(--ac2);text-transform:uppercase;flex:none}
+.uchips{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px}
+.uchips button{flex:none;min-height:38px;padding:0 14px;border-radius:99px;background:var(--panel);color:var(--mut);font-weight:700;letter-spacing:.04em}
+.uchips button[aria-selected=true]{color:#04121a;background:var(--ac2);border-color:var(--ac2);box-shadow:0 0 14px -2px var(--ac2)}
+.days{max-width:980px;margin:16px auto 0;display:flex;gap:6px;align-items:stretch}
+.strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;flex:1;padding:0 2px 10px}
+.strip button{flex:none;scroll-snap-align:start;background:var(--panel);border:1px solid var(--rule);color:var(--mut);border-radius:6px;padding:6px 14px;display:flex;flex-direction:column;align-items:center;line-height:1.15;min-height:58px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.strip button b{font:800 20px Orbitron,sans-serif;color:var(--ink)}
+.strip button span{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.strip button[aria-selected=true]{border-color:var(--ac);color:var(--ac);background:linear-gradient(180deg,rgba(25,240,255,.18),rgba(25,240,255,.04));box-shadow:inset 0 0 0 1px var(--ac),0 0 16px rgba(25,240,255,.35)}
+.strip button[aria-selected=true] b{color:#fff;text-shadow:0 0 10px var(--ac)}
+.days .nav{flex:none;background:transparent;border:1px solid var(--rule);color:var(--ac);min-width:44px;padding:0;font-size:24px;margin-bottom:10px}
+.days .nav:disabled{opacity:.3}
+</style>
+<header class="top">
+  <div class="row">
+    <div class="brand">
+      <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 1h39v39l-7 7H1V8z" fill="#0a0f16" stroke="#19f0ff" stroke-width="2"/><g fill="#19f0ff"><rect x="10" y="13" width="3" height="22"/><rect x="15" y="13" width="1.5" height="22"/><rect x="19" y="13" width="4" height="22"/><rect x="25" y="13" width="1.5" height="22"/><rect x="28.5" y="13" width="3" height="22"/><rect x="33.5" y="13" width="1.5" height="22"/><rect x="36.5" y="13" width="1.5" height="22"/></g><rect x="6" y="23" width="36" height="2" fill="#ff2bd6"/></svg>
+      <h1>Registro IMEI<small>GIORNATE DI LAVORO</small></h1>
+    </div>
+    <div class="hdr-r"><div id="st">Leggo la cartella «Registro IMEI»…</div><button id="gear" aria-label="Collegamento"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#19f0ff" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+  </div>
+  <div class="users hid" id="usersBar"><span>Operatore</span><div class="uchips" id="users" role="tablist" aria-label="Di chi vedere le letture"></div></div>
+  <div class="days">
+    <button class="nav" id="prev" aria-label="Giorno precedente">‹</button>
+    <div class="strip" id="strip" role="tablist" aria-label="Giornate"></div>
+    <button class="nav" id="next" aria-label="Giorno successivo">›</button>
+  </div>
+</header>
+
+<style>
+main{max-width:980px;margin:0 auto;padding:20px max(3vw,16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(3vw,16px,env(safe-area-inset-left,0px))}
+.sheet{position:relative;background:linear-gradient(180deg,rgba(17,24,36,.96),rgba(11,16,24,.96));border:1px solid var(--rule);border-radius:4px;padding:clamp(18px,3.5vw,36px);
+ clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);box-shadow:0 0 0 1px rgba(25,240,255,.08),0 20px 60px -30px rgba(25,240,255,.4)}
+.sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--ac),var(--ac2));box-shadow:0 0 14px var(--ac)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
+.head h2{font-size:clamp(24px,4vw,36px);color:#fff;text-transform:uppercase}
+.head .mut a{color:var(--ac);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(25,240,255,.4)}
+.mut{color:var(--mut);font-size:15px}
+.demo{display:inline-block;margin-top:8px;font-size:14px;color:var(--o);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0 6px}
+.stat{--c:var(--ac);border:1px solid var(--rule);border-radius:4px;padding:14px;text-align:left;background:rgba(7,9,13,.6);min-height:auto;display:block;white-space:normal;position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);box-shadow:0 0 12px var(--c)}
+.stat .big{font-size:clamp(30px,5.4vw,46px);display:flex;align-items:center;gap:10px;color:var(--c);text-shadow:0 0 16px color-mix(in srgb,var(--c) 60%,transparent)}
+.stat .big b{font-weight:800}
+.stat span{display:block;font-size:13px;color:var(--mut);margin-top:6px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.stat[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#07090d);box-shadow:0 0 18px -4px var(--c)}
+.stat.k{--c:var(--st)}.stat.b{--c:var(--g)}.stat.d{--c:var(--r)}
+.stat svg{filter:drop-shadow(0 0 6px currentColor)}
+.when{margin:4px 0 0}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+<section class="sheet" aria-labelledby="dayTitle">
+  <div class="head">
+    <h2 id="dayTitle">—</h2>
+    <span class="mut" id="dayLinks"></span>
+  </div>
+  <p class="mut when" id="when"></p>
+  <div class="stats" id="stats">
+    <button class="stat" data-f="all" aria-pressed="true"><div class="big" id="sTot">0</div><span>Letture totali</span></button>
+    <button class="stat k" data-f="key" aria-pressed="false"><div class="big"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"/></svg><b id="sKey">0</b></div><span>Interventi</span></button>
+    <button class="stat b" data-f="batt" aria-pressed="false"><div class="big"><svg width="34" height="30" viewBox="0 0 28 24" aria-hidden="true"><use href="#i-batt"/></svg><b id="sBatt">0</b></div><span>Pompe batteria</span></button>
+    <button class="stat d" data-f="dup" aria-pressed="false"><div class="big" id="sDup">0</div><span id="sDupL">Doppioni</span></button>
+  </div>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
+.tools input{flex:1 1 220px;width:auto}
+#reload{border-color:var(--ac);color:var(--ac);box-shadow:0 0 12px -4px var(--ac)}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:6px;cursor:pointer;font-weight:700;background:var(--panel);letter-spacing:.04em}
+.log{list-style:none;margin:8px 0 0;padding:0}
+.log li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:4px 14px;padding:11px 10px;border-bottom:1px solid rgba(31,43,58,.7)}
+.log li:not(.hrli):hover{background:rgba(25,240,255,.05)}
+.log .t{font:600 18px "Share Tech Mono",monospace;color:var(--ac);white-space:nowrap;padding-top:1px}
+.log .imei{font-size:19px;letter-spacing:.04em;overflow-wrap:anywhere;color:#fff}
+.log .l1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.sy{display:inline-flex;gap:5px;align-items:center;min-width:72px}
+.sy svg{overflow:visible}.sy circle[fill]{filter:drop-shadow(0 0 3px rgba(255,255,255,.35))}
+.tag{font-size:13px;font-weight:700;padding:1px 9px;border:1px solid currentColor;border-radius:3px;white-space:nowrap;letter-spacing:.06em;text-transform:uppercase;background:rgba(0,0,0,.25)}
+.tag.k{color:var(--st)}.tag.b{color:var(--g)}.tag.a{color:var(--g)}.tag.c{color:var(--r)}.tag.rc{color:var(--o)}.tag.d{color:var(--o)}.tag.v{color:var(--v)}.tag.f{color:var(--mut)}
+.note{color:var(--mut);font-size:16px;margin-top:2px}
+.empty{padding:36px 8px;text-align:center;color:var(--mut);display:block!important}
+.log li.hrli{display:block;padding:0;border:0}
+.hr{font:700 13px Orbitron,sans-serif;color:var(--ac2);letter-spacing:.2em;padding:16px 10px 4px;border-bottom:1px solid rgba(255,43,214,.35);text-shadow:0 0 8px rgba(255,43,214,.5)}
+</style>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Cerca IMEI o nota" aria-label="Cerca IMEI o nota">
+    <button id="reload">Aggiorna</button>
+  </div>
+  <p class="mut" id="shown"></p>
+  <ul class="log" id="log"></ul>
+</section>
+
+<style>
+.legend{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 22px;padding:18px clamp(18px,3.5vw,36px);background:rgba(14,19,27,.9);border:1px solid var(--rule);border-radius:4px}
+.legend h3{grid-column:1/-1;margin:0;font:700 13px Orbitron,sans-serif;color:var(--ac);letter-spacing:.2em}
+.legend div{display:flex;align-items:center;gap:10px;font-size:16px}
+.legend .sy{min-width:46px}
+.help{margin-top:16px;font-size:15px;color:var(--mut)}
+</style>
+<section class="legend" aria-label="Legenda simboli">
+  <h3>Legenda dei simboli</h3>
+  <div><span class="sy"><svg width="20" height="20" viewBox="0 0 24 24"><use href="#i-key"/></svg></span>Intervento</div>
+  <div><span class="sy"><svg width="24" height="20" viewBox="0 0 28 24"><use href="#i-batt"/></svg></span>Pompa batteria</div>
+  <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--mut)" stroke-width="2"/></svg></span>1ª lettura di un IMEI sparato più volte</div>
+  <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="7" fill="var(--g)"/></svg></span>Solo aperto</div>
+  <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="7" fill="var(--r)"/></svg></span>Solo richiuso</div>
+  <div><span class="sy"><svg width="32" height="14"><circle cx="7" cy="7" r="7" fill="var(--g)"/><circle cx="25" cy="7" r="7" fill="var(--r)"/></svg></span>Riaperto e richiuso</div>
+  <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="7" fill="var(--o)"/></svg></span>Doppione senza tipo</div>
+  <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="7" fill="var(--v)"/></svg></span>Ulteriore intervento</div>
+</section>
+<p class="help">I dati arrivano dalla cartella «Registro IMEI» del tuo Google Drive, dove il programma Registro IMEI del PC salva un file al giorno. La giornata di oggi si aggiorna da sola ogni minuto. Per cambiare collegamento premi l'ingranaggio in alto.</p>
+</main>
+
+<div class="ov hid" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT">
+  <div class="box">
+    <h2 id="ovT">Collega la cartella</h2>
+    <p class="mut" style="margin:0">Incolla l'URL dello script Google (lo stesso del programma del PC, finisce con /exec) e la chiave dello script (riga «var CHIAVE»).</p>
+    <label for="cfgUrl">URL dello script</label>
+    <input id="cfgUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="cfgKey">Chiave</label>
+    <input id="cfgKey" autocomplete="off" autocapitalize="characters" placeholder="8 lettere e numeri" style="text-transform:uppercase;letter-spacing:.2em">
+    <div id="cfgMsg" class="mut"></div>
+    <div class="row2"><button class="go" id="cfgSave">Collega</button><button id="cfgTest">Prova nel browser</button><button id="cfgDef">Predefiniti</button><button id="cfgCancel">Chiudi</button></div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-key" viewBox="0 0 24 24"><path fill="var(--st)" d="M21.7 6.3a6 6 0 0 1-7.9 7.3l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.3-7.9l-3.6 3.6.6 3 3 .6 3.6-3.6z"/></symbol>
+    <symbol id="i-batt" viewBox="0 0 28 24"><rect x="1.5" y="6" width="22" height="12" rx="2" fill="none" stroke="#dce9f7" stroke-width="2"/><rect x="24" y="9.5" width="3" height="5" rx="1" fill="#dce9f7"/><rect x="4" y="8.5" width="12" height="7" rx="1" fill="var(--g)"/></symbol>
+  </defs>
+</svg>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SRV = 'Google Drive';
+const TAGS = ['(riaperto e richiuso)','(solo aperto)','(solo richiuso)'];
+const FLAGS = ['(ulteriore intervento)','(pompa batteria)','(intervento)'];
+const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const GG = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+const GGc = ['dom','lun','mar','mer','gio','ven','sab'];
+
+let days = [];          // [{day:'2026-12-11', xlsx:{url}, folder}]
+let cur = null;         // giorno selezionato
+let rowsByDay = {};     // giorno -> righe
+let filter = 'all';
+
+const pad = n => String(n).padStart(2,'0');
+const todayKey = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const toDate = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const longDate = k => { const d = toDate(k); return GG[d.getDay()]+' '+d.getDate()+' '+MESI[d.getMonth()]+' '+d.getFullYear(); };
+const st = (t, bad) => { $('st').textContent = t; $('st').classList.toggle('bad', !!bad); };
+
+// ---------- lettura del CSV del programma (Data;Ora;IMEI;Nota) ----------
+function parseCsv(text){
+  text = String(text).replace(/^﻿/, '');
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    const c = line.split(';');
+    if (c.length < 3 || /^data$/i.test(c[0].trim())) continue;
+    const imei = c[2].replace(/[="\s]/g, '');
+    if (!imei) continue;
+    out.push({ d: c[0].trim(), t: c[1].trim(), imei, note: c.slice(3).join(',').trim() });
+  }
+  return out;
+}
+function decorate(rows){
+  const tot = {}, run = {};
+  rows.forEach(r => tot[r.imei] = (tot[r.imei]||0) + 1);
+  return rows.map(r => {
+    run[r.imei] = (run[r.imei]||0) + 1;
+    let n = r.note, type = 0;
+    TAGS.forEach((t,i) => { if (n.includes(t)) type = i+1; });
+    if (!type && n.includes('(chiusura)')) type = 3;
+    const extra = n.includes(FLAGS[0]), batt = n.includes(FLAGS[1]), key = n.replace(FLAGS[0],'').includes(FLAGS[2]);
+    [...TAGS, ...FLAGS, '(ripetuto)', '(chiusura)'].forEach(t => n = n.split(t).join(''));
+    const k = tot[r.imei], first = k > 1 && run[r.imei] === 1;
+    let kind = 0;
+    if (first) kind = 5; else if (type) kind = type; else if (k > 1) kind = 4;
+    return { ...r, text: n.replace(/\s+/g,' ').trim(), k, first, kind, extra: extra && !first, batt, key };
+  });
+}
+
+// ---------- disegno ----------
+function symbols(r){
+  const c = col => `<svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="var(--${col})"/></svg>`;
+  let s = '';
+  if (r.kind === 1) s += c('g') + c('r');
+  if (r.kind === 2) s += c('g');
+  if (r.kind === 3) s += c('r');
+  if (r.kind === 4) s += c('o');
+  if (r.kind === 5) s += '<svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--mut)" stroke-width="2"/></svg>';
+  if (r.extra) s += c('v');
+  if (r.key) s += '<svg width="20" height="20" viewBox="0 0 24 24" aria-label="Intervento"><use href="#i-key"/></svg>';
+  if (r.batt) s += '<svg width="24" height="20" viewBox="0 0 28 24" aria-label="Pompa batteria"><use href="#i-batt"/></svg>';
+  return s;
+}
+function tags(r){
+  const t = [];
+  if (r.key) t.push(['k','Intervento']);
+  if (r.batt) t.push(['b','Pompa batteria']);
+  if (r.kind === 1) t.push(['rc','Riaperto e richiuso']);
+  if (r.kind === 2) t.push(['a','Solo aperto']);
+  if (r.kind === 3) t.push(['c','Solo richiuso']);
+  if (r.kind === 4) t.push(['d','Doppione']);
+  if (r.kind === 5) t.push(['f','1ª lettura · sparato '+r.k+' volte']);
+  if (r.extra) t.push(['v','Ulteriore intervento']);
+  return t.map(([c,l]) => `<span class="tag ${c}">${esc(l)}</span>`).join('');
+}
+function renderStrip(){
+  $('strip').innerHTML = days.map(d => {
+    const dt = toDate(d.day);
+    return `<button role="tab" data-day="${esc(d.day)}" aria-selected="${d.day===cur}"><span>${GGc[dt.getDay()]}</span><b>${dt.getDate()}</b><span>${MESI[dt.getMonth()].slice(0,3)}</span></button>`;
+  }).join('') || '<span style="opacity:.8;padding:12px 0;font-size:14px">Nessuna giornata trovata</span>';
+  const sel = $('strip').querySelector('[aria-selected=true]');
+  if (sel) sel.scrollIntoView({block:'nearest', inline:'center'});
+  const i = days.findIndex(d => d.day === cur);
+  $('prev').disabled = i < 0 || i >= days.length-1;
+  $('next').disabled = i <= 0;
+}
+function render(){
+  const d = days.find(x => x.day === cur);
+  $('dayTitle').textContent = cur ? (cur === todayKey() ? 'Oggi, ' : '') + longDate(cur) : 'Nessuna giornata';
+  const links = [];
+  if (d && d.xlsx && /^https:\/\//.test(d.xlsx.url||'')) links.push(`<a href="${esc(d.xlsx.url)}" target="_blank" rel="noopener">Apri il file Excel</a>`);
+  if (d && d.folder && /^https:\/\//.test(d.folder)) links.push(`<a href="${esc(d.folder)}" target="_blank" rel="noopener">Cartella su Drive</a>`);
+  $('dayLinks').innerHTML = links.join(' · ');
+  const rows = rowsByDay[cur];
+  if (!rows) { $('log').innerHTML = '<li class="empty">Carico la giornata…</li>'; $('when').textContent=''; $('shown').textContent=''; setStats([]); return; }
+  setStats(rows);
+  $('when').textContent = rows.length ? 'Prima lettura alle ' + rows[0].t.slice(0,5) + ' · ultima alle ' + rows[rows.length-1].t.slice(0,5) : '';
+  const q = $('q').value.trim().toLowerCase();
+  const list = rows.filter(r =>
+    (filter === 'all' || (filter === 'key' && r.key) || (filter === 'batt' && r.batt) || (filter === 'dup' && r.k > 1)) &&
+    (!q || r.imei.includes(q) || r.text.toLowerCase().includes(q))).slice().reverse();
+  const names = {all:'tutte le letture', key:'solo interventi', batt:'solo pompe batteria', dup:'solo IMEI sparati più volte'};
+  $('shown').textContent = list.length + ' di ' + rows.length + ' · ' + names[filter] + ' · dalla più recente';
+  let lastH = null;
+  $('log').innerHTML = list.length ? list.map(r => {
+    const h = r.t.slice(0,2); let hr = '';
+    if (h !== lastH) { hr = `<li class="hrli"><div class="hr">ore ${esc(h)}</div></li>`; lastH = h; }
+    return hr + `<li><span class="t">${esc(r.t.slice(0,5))}</span><div><div class="l1"><span class="sy">${symbols(r)}</span><span class="imei mono">${esc(r.imei)}</span>${tags(r)}</div>${r.text ? `<div class="note">${esc(r.text)}</div>` : ''}</div></li>`;
+  }).join('')
+    : `<li class="empty">${rows.length ? 'Nessuna lettura con questo filtro.' : 'Nessuna lettura in questa giornata.'}</li>`;
+}
+function setStats(rows){
+  let key = 0, batt = 0, dup = 0; const seen = {};
+  rows.forEach(r => { if (r.key) key++; if (r.batt) batt++; if (seen[r.imei]) dup++; seen[r.imei] = 1; });
+  $('sTot').textContent = rows.length; $('sKey').textContent = key; $('sBatt').textContent = batt; $('sDup').textContent = dup;
+  const imeis = rows.filter(r => r.first).length;
+  $('sDupL').textContent = dup ? 'Doppioni (' + imeis + ' IMEI)' : 'Doppioni';
+}
+
+// ---------- dati dal tuo Google Drive (tramite questo script) ----------
+let cfg = { url: '', key: '' };
+let users = null, user = null;   // elenco dei nickname e quello scelto ('' = cartella principale)
+// collegamento già pronto (modificabile dall'ingranaggio)
+const DEF_URL = 'https://script.google.com/macros/s/AKfycbyqYq8dKXpC9VWgnusPL6ih94moHfZRRA_gyvmVZTkzzLzgfM_lpRYyyebTwU5VJsOP/exec', DEF_KEY = 'NE7VN8TP';
+try {
+  if (!localStorage.getItem('rimei_def1')) { localStorage.setItem('rimei_url', DEF_URL); localStorage.setItem('rimei_key', DEF_KEY); localStorage.setItem('rimei_def1', '1'); }
+  cfg.url = localStorage.getItem('rimei_url') || ''; cfg.key = localStorage.getItem('rimei_key') || ''; user = localStorage.getItem('rimei_user');
+} catch (e) { cfg.url = DEF_URL; cfg.key = DEF_KEY; }
+async function api(params, c){
+  c = c || cfg;
+  const q = new URLSearchParams(Object.assign({}, params, { chiave: c.key, t: Date.now() }));
+  const r = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + q.toString(), { cache: 'no-store', redirect: 'follow' });
+  const txt = await r.text();
+  let j; try { j = JSON.parse(txt); } catch (e) {
+    const tit = (/<title>([^<]*)<\/title>/i.exec(txt) || [])[1] || '';
+    const body = txt.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+    let why = 'Google non ha restituito i dati';
+    if (/accedi|sign in|login|account/i.test(tit + body)) why = 'Google chiede di accedere: nel deployment «Chi ha accesso» deve essere «Chiunque»';
+    else if (/non trovata|not found|impossibile aprire/i.test(tit + body)) why = 'il link non esiste più: crea un «Nuovo deployment» e usa il nuovo URL';
+    else if (/errore|error|exception|ReferenceError|SyntaxError/i.test(tit + body)) why = 'lo script ha un errore nel codice';
+    throw new Error(why + ' [HTTP ' + r.status + (tit ? ' · ' + tit : '') + '] ' + body);
+  }
+  if (!j.ok) throw new Error(j.msg === 'chiave errata' ? 'chiave errata' : (j.msg || 'errore'));
+  if ((params.azione === 'elenco' || params.azione === 'giorno') && j.days === undefined && j.csv === undefined) throw new Error('lo script non è aggiornato per l\'app: incolla il nuovo codice e pubblica una nuova versione');
+  return j;
+}
+const call = (fn, arg) => fn === 'elencoGiorni' ? api({ azione: 'elenco', utente: user || '' }) : api({ azione: 'giorno', utente: user || '', giorno: arg }).then(j => j.csv);
+function renderUsers(){
+  const list = users || [];
+  $('usersBar').classList.toggle('hid', list.length < 1);
+  $('users').innerHTML = list.map(u => `<button role="tab" data-user="${esc(u.v)}" aria-selected="${u.v === user}">${esc(u.n)}</button>`).join('');
+}
+async function loadUsers(){
+  try {
+    const j = await api({ azione: 'utenti' });
+    if (!Array.isArray(j.utenti)) { users = []; user = ''; renderUsers(); return; }   // script senza nickname
+    users = j.utenti.map(n => ({ v: n, n }));
+    if (j.senzaNome) users.push({ v: '', n: 'Senza nome' });
+    if (!users.some(u => u.v === user)) user = users.length ? users[0].v : '';
+    try { localStorage.setItem('rimei_user', user); } catch (e) {}
+    renderUsers();
+  } catch (e) {
+    if (/azione sconosciuta/.test(e && e.message)) { users = []; user = ''; renderUsers(); return; }   // script senza nickname
+    users = users || []; if (user == null) user = ''; renderUsers(); throw e;
+  }
+}
+function pickUser(v){
+  if (v === user) return;
+  user = v; try { localStorage.setItem('rimei_user', v); } catch (e) {}
+  rowsByDay = {}; days = []; cur = null; renderUsers(); renderStrip(); render();
+  loadList(false);
+}
+$('users').addEventListener('click', e => { const b = e.target.closest('[data-user]'); if (b) pickUser(b.dataset.user); });
+function openCfg(msg){
+  $('cfgUrl').value = cfg.url; $('cfgKey').value = cfg.key;
+  $('cfgMsg').textContent = msg || ''; $('cfgMsg').style.color = '';
+  $('cfgCancel').classList.toggle('hid', !cfg.url);
+  $('ov').classList.remove('hid');
+}
+$('gear').addEventListener('click', () => openCfg(''));
+$('cfgCancel').addEventListener('click', () => $('ov').classList.add('hid'));
+$('cfgDef').addEventListener('click', () => { $('cfgUrl').value = DEF_URL; $('cfgKey').value = DEF_KEY; $('cfgMsg').textContent = 'Valori predefiniti inseriti: premi Collega.'; });
+$('cfgTest').addEventListener('click', () => {
+  const u = $('cfgUrl').value.trim().replace(/\/macros\/s\s+/, '/macros/s/').replace(/\s+/g, '').replace(/\/exec.*$/, '/exec');
+  const k = $('cfgKey').value.replace(/\s+/g, '').toUpperCase();
+  if (!/^https:\/\//.test(u)) return;
+  window.open(u + '?azione=elenco&chiave=' + encodeURIComponent(k), '_blank');
+});
+$('cfgSave').addEventListener('click', async () => {
+  const c = { url: $('cfgUrl').value.trim().replace(/\/macros\/s\s+/, '/macros/s/').replace(/\s+/g, '').replace(/\/exec.*$/, '/exec'), key: $('cfgKey').value.replace(/\s+/g, '').toUpperCase() };
+  $('cfgUrl').value = c.url;
+  const m = $('cfgMsg');
+  if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(c.url)) { m.style.color = 'var(--r)'; m.textContent = "L'URL deve iniziare con https://script.google.com/ e finire con /exec"; return; }
+  if (!c.key) { m.style.color = 'var(--r)'; m.textContent = 'Scrivi la chiave.'; return; }
+  m.style.color = ''; m.textContent = 'Provo il collegamento…';
+  try {
+    const j = await api({ azione: 'elenco' }, c);
+    cfg = c;
+    try { localStorage.setItem('rimei_url', c.url); localStorage.setItem('rimei_key', c.key); } catch (e) {}
+    m.style.color = 'var(--g)'; m.textContent = 'Collegato! ' + (j.days.length ? j.days.length + ' giornate trovate.' : 'La cartella è ancora vuota.');
+    setTimeout(() => $('ov').classList.add('hid'), 700);
+    rowsByDay = {}; users = null; startAll();
+  } catch (e) { m.style.color = 'var(--r)'; m.textContent = 'Non collegato: ' + (e && e.message ? e.message : e); }
+});
+let folderUrl = '', listTimer = null, dayTimer = null;
+async function loadList(quiet){
+  if (!quiet) st('Leggo la cartella «Registro IMEI»…');
+  try {
+    const res = await call('elencoGiorni');
+    folderUrl = res.folder || '';
+    days = (res.days || []).map(d => ({ day: d.day, xlsx: d.xlsx ? { url: d.xlsx } : null, folder: folderUrl, upd: d.upd }));
+    const n = new Date();
+    st((user ? user + ' · ' : '') + (days.length ? days.length + (days.length === 1 ? ' giornata' : ' giornate') + ' · aggiornato alle ' + pad(n.getHours()) + ':' + pad(n.getMinutes())
+                   : 'Nessuna giornata salvata ancora: collega il programma del PC.'));
+    if (!days.length) { cur = null; renderStrip(); render(); return; }
+    if (!cur || !days.some(d => d.day === cur)) cur = days[0].day;
+    renderStrip();
+    if (!rowsByDay[cur] || !quiet) loadDay(cur, quiet);
+  } catch (e) {
+    const msg = e && e.message ? e.message : String(e);
+    st((/fetch|network|Failed/i.test(msg) ? 'Nessuna connessione a internet' : 'Non riesco a leggere il Drive: ' + msg), true);
+    if (/chiave|aggiornato|non valida/.test(msg)) openCfg(msg);
+  }
+}
+async function loadDay(day, quiet){
+  cur = day; renderStrip();
+  if (!rowsByDay[day]) render();
+  try {
+    const txt = await call('leggiGiorno', day);
+    rowsByDay[day] = decorate(parseCsv(txt || ''));
+    if (cur === day) render();
+  } catch (e) {
+    if (cur === day && !rowsByDay[day]) $('log').innerHTML = '<li class="empty">' + esc('Non riesco a leggere questa giornata: ' + (e && e.message ? e.message : e)) + '</li>';
+  }
+}
+function reload(){ rowsByDay = {}; startAll(); }
+async function startAll(){
+  try { await loadUsers(); } catch (e) {
+    const msg = e && e.message ? e.message : String(e);
+    st((/fetch|network|Failed/i.test(msg) ? 'Nessuna connessione a internet' : 'Non riesco a leggere il Drive: ' + msg), true);
+    if (/chiave|aggiornato|non valida|link|accedere|errore/.test(msg)) openCfg(msg);
+    return;
+  }
+  loadList(false);
+}
+
+// ---------- comandi ----------
+$('strip').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) loadDay(b.dataset.day); });
+$('prev').addEventListener('click', () => { const i = days.findIndex(d => d.day === cur); if (i < days.length-1) loadDay(days[i+1].day); });
+$('next').addEventListener('click', () => { const i = days.findIndex(d => d.day === cur); if (i > 0) loadDay(days[i-1].day); });
+document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click(); });
+$('stats').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('.stat').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
+$('q').addEventListener('input', render);
+$('reload').addEventListener('click', reload);
+
+// ---------- avvio e aggiornamento automatico ----------
+renderStrip(); render();
+if (cfg.url && cfg.key) startAll(); else { st('Da collegare: premi l\'ingranaggio', true); openCfg(''); }
+setInterval(() => { if (cfg.url && users) { loadUsers().catch(() => {}); loadList(true); } }, 120000);
+setInterval(() => { if (cfg.url && cur && cur === todayKey() && !document.hidden) loadDay(cur, true); }, 60000);
+}
+</script>
+</body>
+</html>

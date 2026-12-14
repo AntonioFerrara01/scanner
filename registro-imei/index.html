@@ -178,16 +178,27 @@ main{max-width:980px;margin:0 auto;padding:20px max(3vw,16px,env(safe-area-inset
 <p class="help">I dati arrivano dalla cartella «Registro IMEI» del tuo Google Drive, dove il programma Registro IMEI del PC salva un file al giorno. La giornata di oggi si aggiorna da sola ogni minuto. Per cambiare collegamento premi l'ingranaggio in alto.</p>
 </main>
 
+<div class="ov hid" id="lock" role="dialog" aria-modal="true" aria-labelledby="lockT">
+  <form class="box" id="lockForm" autocomplete="on">
+    <h2 id="lockT">Area riservata</h2>
+    <p class="mut" style="margin:0">Scrivi la password per vedere i registri. Questo dispositivo la ricorderà finché non premi «Esci».</p>
+    <input type="text" name="username" value="Registro IMEI" autocomplete="username" class="hid" aria-hidden="true">
+    <label for="lockPw">Password</label>
+    <input id="lockPw" name="password" type="password" autocomplete="current-password" placeholder="Password" style="letter-spacing:.12em">
+    <div id="lockMsg" class="mut" style="margin-top:12px;min-height:1.4em"></div>
+    <div class="row2"><button class="go" id="lockGo" type="submit">Entra</button><button type="button" id="lockCfg">Collegamento</button></div>
+  </form>
+</div>
 <div class="ov hid" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT">
   <div class="box">
     <h2 id="ovT">Collega la cartella</h2>
     <p class="mut" style="margin:0">Incolla l'URL dello script Google (lo stesso del programma del PC, finisce con /exec) e la chiave dello script (riga «var CHIAVE»).</p>
     <label for="cfgUrl">URL dello script</label>
     <input id="cfgUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
-    <label for="cfgKey">Chiave</label>
-    <input id="cfgKey" autocomplete="off" autocapitalize="characters" placeholder="8 lettere e numeri" style="text-transform:uppercase;letter-spacing:.2em">
+    <label for="cfgKey">Password</label>
+    <input id="cfgKey" type="password" autocomplete="current-password" placeholder="La tua password">
     <div id="cfgMsg" class="mut"></div>
-    <div class="row2"><button class="go" id="cfgSave">Collega</button><button id="cfgTest">Prova nel browser</button><button id="cfgDef">Predefiniti</button><button id="cfgCancel">Chiudi</button></div>
+    <div class="row2"><button class="go" id="cfgSave">Collega</button><button id="cfgTest">Prova nel browser</button><button id="cfgDef">Predefiniti</button><button id="cfgOut">Esci</button><button id="cfgCancel">Chiudi</button></div>
   </div>
 </div>
 
@@ -324,9 +335,9 @@ function setStats(rows){
 let cfg = { url: '', key: '' };
 let users = null, user = null;   // elenco dei nickname e quello scelto ('' = cartella principale)
 // collegamento già pronto (modificabile dall'ingranaggio)
-const DEF_URL = 'https://script.google.com/macros/s/AKfycbyqYq8dKXpC9VWgnusPL6ih94moHfZRRA_gyvmVZTkzzLzgfM_lpRYyyebTwU5VJsOP/exec', DEF_KEY = 'NE7VN8TP';
+const DEF_URL = 'https://script.google.com/macros/s/AKfycbyqYq8dKXpC9VWgnusPL6ih94moHfZRRA_gyvmVZTkzzLzgfM_lpRYyyebTwU5VJsOP/exec', DEF_KEY = '';   // la password non sta nel codice: la chiede la schermata «Area riservata»
 try {
-  if (!localStorage.getItem('rimei_def1')) { localStorage.setItem('rimei_url', DEF_URL); localStorage.setItem('rimei_key', DEF_KEY); localStorage.setItem('rimei_def1', '1'); }
+  if (!localStorage.getItem('rimei_def1')) { localStorage.setItem('rimei_url', DEF_URL); localStorage.setItem('rimei_def1', '1'); }
   cfg.url = localStorage.getItem('rimei_url') || ''; cfg.key = localStorage.getItem('rimei_key') || ''; user = localStorage.getItem('rimei_user');
 } catch (e) { cfg.url = DEF_URL; cfg.key = DEF_KEY; }
 async function api(params, c){
@@ -343,7 +354,8 @@ async function api(params, c){
     else if (/errore|error|exception|ReferenceError|SyntaxError/i.test(tit + body)) why = 'lo script ha un errore nel codice';
     throw new Error(why + ' [HTTP ' + r.status + (tit ? ' · ' + tit : '') + '] ' + body);
   }
-  if (!j.ok) throw new Error(j.msg === 'chiave errata' ? 'chiave errata' : (j.msg || 'errore'));
+  if (!j.ok && j.msg === 'chiave errata' && !c.__test) { if (c === cfg) setTimeout(() => lockScreen('Password errata o cambiata: scrivila di nuovo.'), 0); throw new Error('chiave errata'); }
+  if (!j.ok) throw new Error(j.msg || 'errore');
   if ((params.azione === 'elenco' || params.azione === 'giorno') && j.days === undefined && j.csv === undefined) throw new Error('lo script non è aggiornato per l\'app: incolla il nuovo codice e pubblica una nuova versione');
   return j;
 }
@@ -389,6 +401,43 @@ function pickUser(v){
   startAll(false);
 }
 $('users').addEventListener('click', e => { const b = e.target.closest('[data-user]'); if (b) pickUser(b.dataset.user); });
+// ---------- password ----------
+function wipeLocal(){
+  try { Object.keys(localStorage).filter(k => k.indexOf('rimei_c_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.removeItem('rimei_key'); localStorage.removeItem('rimei_user'); } catch (e) {}
+}
+function lockScreen(msg){
+  cfg.key = ''; wipeLocal();
+  users = null; user = null; days = []; rowsByDay = {}; cur = null;
+  renderUsers(); renderStrip(); render();
+  $('ov').classList.add('hid');
+  $('lockMsg').textContent = msg || ''; $('lockMsg').style.color = msg ? 'var(--r)' : '';
+  $('lock').classList.remove('hid');
+  st('Area riservata: serve la password', true);
+  setTimeout(() => { try { $('lockPw').focus(); } catch (e) {} }, 50);
+}
+$('lockForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('lockPw').value.trim();
+  if (!pw) { $('lockMsg').style.color = 'var(--r)'; $('lockMsg').textContent = 'Scrivi la password.'; return; }
+  if (!cfg.url) cfg.url = DEF_URL;
+  $('lockMsg').style.color = ''; $('lockMsg').textContent = 'Controllo…'; $('lockGo').disabled = true;
+  try {
+    await api({ azione: 'utenti' }, { url: cfg.url, key: pw.toUpperCase() });
+    ok();
+  } catch (err) {
+    const m = err && err.message ? err.message : String(err);
+    if (/azione sconosciuta/.test(m)) ok();   // script senza operatori: la password è comunque giusta
+    else { $('lockMsg').style.color = 'var(--r)'; $('lockMsg').textContent = /chiave/.test(m) ? 'Password errata.' : 'Non riesco a controllare: ' + m; }
+  } finally { $('lockGo').disabled = false; }
+  function ok(){
+    cfg.key = pw.toUpperCase();
+    try { localStorage.setItem('rimei_key', cfg.key); localStorage.setItem('rimei_url', cfg.url); } catch (e) {}
+    $('lockPw').value = ''; $('lock').classList.add('hid');
+    startAll(false);
+  }
+});
+$('lockCfg').addEventListener('click', () => { $('lock').classList.add('hid'); openCfg(''); });
+$('cfgOut').addEventListener('click', () => lockScreen(''));
 function openCfg(msg){
   $('cfgUrl').value = cfg.url; $('cfgKey').value = cfg.key;
   $('cfgMsg').textContent = msg || ''; $('cfgMsg').style.color = '';
@@ -397,7 +446,7 @@ function openCfg(msg){
 }
 $('gear').addEventListener('click', () => openCfg(''));
 $('cfgCancel').addEventListener('click', () => $('ov').classList.add('hid'));
-$('cfgDef').addEventListener('click', () => { $('cfgUrl').value = DEF_URL; $('cfgKey').value = DEF_KEY; $('cfgMsg').textContent = 'Valori predefiniti inseriti: premi Collega.'; });
+$('cfgDef').addEventListener('click', () => { $('cfgUrl').value = DEF_URL; $('cfgMsg').textContent = 'Indirizzo predefinito inserito: scrivi la password e premi Collega.'; });
 $('cfgTest').addEventListener('click', () => {
   const u = $('cfgUrl').value.trim().replace(/\/macros\/s\s+/, '/macros/s/').replace(/\s+/g, '').replace(/\/exec.*$/, '/exec');
   const k = $('cfgKey').value.replace(/\s+/g, '').toUpperCase();
@@ -642,7 +691,7 @@ $('pdfBtn').addEventListener('click', makePdf);
 
 // ---------- avvio e aggiornamento automatico ----------
 renderStrip(); render();
-if (cfg.url && cfg.key) startAll(); else { st('Da collegare: premi l\'ingranaggio', true); openCfg(''); }
+if (cfg.url && cfg.key) startAll(); else if (!cfg.key) { lockScreen(''); } else { st('Da collegare: premi l\'ingranaggio', true); openCfg(''); }
 setInterval(() => { if (cfg.url && users) { loadUsers().catch(() => {}); loadList(true); } }, 120000);
 setInterval(() => { if (cfg.url && cur && cur === todayKey() && !document.hidden) loadDay(cur, true); }, 60000);
 }

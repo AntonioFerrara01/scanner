@@ -130,6 +130,7 @@ main{max-width:980px;margin:0 auto;padding:20px max(3vw,16px,env(safe-area-inset
 <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
 .tools input{flex:1 1 220px;width:auto}
+#pdfBtn{border-color:var(--ac2);color:var(--ac2);box-shadow:0 0 12px -4px var(--ac2)}
 #reload{border-color:var(--ac);color:var(--ac);box-shadow:0 0 12px -4px var(--ac)}
 .filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:6px;cursor:pointer;font-weight:700;background:var(--panel);letter-spacing:.04em}
 .log{list-style:none;margin:8px 0 0;padding:0}
@@ -150,6 +151,7 @@ main{max-width:980px;margin:0 auto;padding:20px max(3vw,16px,env(safe-area-inset
   <div class="tools">
     <input id="q" type="search" placeholder="Cerca IMEI o nota" aria-label="Cerca IMEI o nota">
     <button id="reload">Aggiorna</button>
+    <button id="pdfBtn">Scarica PDF</button>
   </div>
   <p class="mut" id="shown"></p>
   <ul class="log" id="log"></ul>
@@ -541,6 +543,102 @@ document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') re
 $('stats').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('.stat').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
 $('q').addEventListener('input', render);
 $('reload').addEventListener('click', reload);
+
+// ---------- resoconto PDF della giornata ----------
+function loadScript(src){
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('non riesco a caricare ' + src)); document.head.appendChild(el); });
+}
+let pdfReady = null;
+const pdfLibs = () => pdfReady || (pdfReady = loadScript('lib/jspdf.umd.min.js').then(() => loadScript('lib/jspdf.plugin.autotable.min.js')).catch(e => { pdfReady = null; throw e; }));
+async function makePdf(){
+  const rows = rowsByDay[cur];
+  if (!cur || !rows) { st('Apri prima una giornata', true); return; }
+  const btn = $('pdfBtn'); btn.disabled = true; btn.textContent = 'Creo il PDF…';
+  try {
+    await pdfLibs();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const W = 210, H = 297;
+    const BG = [7, 9, 13], PANEL = [17, 24, 36], CY = [25, 240, 255], MG = [255, 43, 214], INK = [233, 243, 255], MUT = [142, 163, 184], LINE = [31, 43, 58];
+    const COL = { g: [61, 255, 122], r: [255, 59, 92], o: [255, 176, 32], v: [169, 107, 255], st: [159, 199, 255], gray: [142, 163, 184] };
+    const paintBg = () => { doc.setFillColor(...BG); doc.rect(0, 0, W, H, 'F'); };
+    paintBg();
+    // intestazione
+    doc.setFillColor(...PANEL); doc.rect(0, 0, W, 34, 'F');
+    doc.setFillColor(...CY); doc.rect(0, 34, W / 2, 1.2, 'F'); doc.setFillColor(...MG); doc.rect(W / 2, 34, W / 2, 1.2, 'F');
+    doc.setFillColor(...CY); let x = 14;
+    [1.6, .8, 2.2, .8, 1.6, .8, .8, 1.6].forEach(w => { doc.rect(x, 10, w, 14, 'F'); x += w + 1.1; });
+    doc.setFillColor(...MG); doc.rect(12, 16.6, x - 10, .9, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(255, 255, 255); doc.text('REGISTRO IMEI', x + 6, 18);
+    doc.setFontSize(8.5); doc.setTextColor(...MG); doc.text('RESOCONTO DELLA GIORNATA', x + 6, 24.5, { charSpace: 1 });
+    doc.setFontSize(11); doc.setTextColor(...INK); doc.text(longDate(cur), W - 14, 17, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUT); doc.text('Operatore: ' + (user || 'senza nome'), W - 14, 23.5, { align: 'right' });
+    // numeri della giornata
+    const uniq = new Set(rows.map(r => r.imei)).size;
+    const nKey = rows.filter(r => r.key).length, nBatt = rows.filter(r => r.batt).length, nDup = rows.length - uniq;
+    const stats = [['LETTURE', rows.length, CY], ['INTERVENTI', nKey, COL.st], ['POMPE BATTERIA', nBatt, COL.g], ['DOPPIONI', nDup, COL.r]];
+    const bw = (W - 28 - 9) / 4;
+    stats.forEach(([l, v, c], i) => {
+      const bx = 14 + i * (bw + 3), by = 44;
+      doc.setFillColor(...PANEL); doc.rect(bx, by, bw, 24, 'F');
+      doc.setFillColor(...c); doc.rect(bx, by, 1.2, 24, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(...c); doc.text(String(v), bx + 6, by + 13);
+      doc.setFontSize(7.5); doc.setTextColor(...MUT); doc.text(l, bx + 6, by + 20, { charSpace: .5 });
+    });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...MUT);
+    doc.text(rows.length ? 'Prima lettura alle ' + rows[0].t.slice(0, 5) + '   ·   ultima alle ' + rows[rows.length - 1].t.slice(0, 5) + '   ·   ' + uniq + ' IMEI diversi' : 'Nessuna lettura in questa giornata', 14, 77);
+    // tabella delle letture
+    const tipo = r => r.kind === 1 ? 'Riaperto e richiuso' : r.kind === 2 ? 'Solo aperto' : r.kind === 3 ? 'Solo richiuso' : r.kind === 4 ? 'Doppione' : r.kind === 5 ? '1ª lettura (x' + r.k + ')' : '';
+    const lavoro = r => [r.key ? 'Intervento' : '', r.batt ? 'Pompa batteria' : ''].filter(Boolean).join(' + ');
+    const body = rows.map(r => [r.t.slice(0, 8), r.imei, '', lavoro(r), [tipo(r), r.extra ? 'Ulteriore intervento' : ''].filter(Boolean).join(' + '), r.text]);
+    doc.autoTable({
+      startY: 82, head: [['Ora', 'IMEI', 'Segno', 'Lavoro', 'Tipo', 'Nota']], body, theme: 'plain',
+      styles: { font: 'helvetica', fontSize: 8.6, textColor: INK, cellPadding: { top: 2.3, bottom: 2.3, left: 2, right: 2 }, lineColor: LINE, lineWidth: { bottom: .2 }, valign: 'middle' },
+      headStyles: { fillColor: PANEL, textColor: CY, fontStyle: 'bold', fontSize: 8 },
+      columnStyles: { 0: { cellWidth: 22, textColor: CY, font: 'courier' }, 1: { cellWidth: 37, font: 'courier', fontStyle: 'bold' }, 2: { cellWidth: 17 }, 3: { cellWidth: 28 }, 4: { cellWidth: 36 }, 5: { textColor: MUT } },
+      margin: { left: 14, right: 14, top: 14, bottom: 16 },
+      willDrawPage: d => { if (d.pageNumber > 1) paintBg(); },
+      didDrawCell: d => {
+        if (d.section !== 'body' || d.column.index !== 2) return;
+        const r = rows[d.row.index]; if (!r) return;
+        const cy = d.cell.y + d.cell.height / 2, rr = 1.6; let cx = d.cell.x + 3;
+        const dot = c => { doc.setFillColor(...c); doc.circle(cx, cy, rr, 'F'); cx += rr * 2 + 1.2; };
+        if (r.kind === 1) { dot(COL.g); dot(COL.r); }
+        if (r.kind === 2) dot(COL.g);
+        if (r.kind === 3) dot(COL.r);
+        if (r.kind === 4) dot(COL.o);
+        if (r.kind === 5) { doc.setDrawColor(...COL.gray); doc.setLineWidth(.45); doc.circle(cx, cy, rr - .2, 'S'); cx += rr * 2 + 1.2; }
+        if (r.extra) dot(COL.v);
+      }
+    });
+    // piè di pagina
+    const n = doc.getNumberOfPages(), now = new Date();
+    for (let i = 1; i <= n; i++) {
+      doc.setPage(i);
+      doc.setFillColor(...CY); doc.rect(14, H - 11, W - 28, .3, 'F');
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUT);
+      doc.text('Registro IMEI · creato il ' + now.getDate() + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ' alle ' + pad(now.getHours()) + ':' + pad(now.getMinutes()), 14, H - 6.5);
+      doc.text('Pagina ' + i + ' di ' + n, W - 14, H - 6.5, { align: 'right' });
+    }
+    const name = ('Registro IMEI ' + (user ? user + ' ' : '') + cur).replace(/[^A-Za-z0-9À-ÿ _.-]/g, '') + '.pdf';
+    if (window.AndroidPdf) {
+      window.AndroidPdf.save(name, doc.output('datauristring').split(',')[1]);
+    } else {
+      const blob = doc.output('blob');
+      let shared = false;
+      try {
+        const file = new File([blob], name, { type: 'application/pdf' });
+        if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); shared = true; }
+      } catch (e) { if (e && e.name === 'AbortError') shared = true; }
+      if (!shared) doc.save(name);
+    }
+  } catch (e) {
+    st('PDF non creato: ' + (e && e.message ? e.message : e), true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Scarica PDF';
+  }
+}
+$('pdfBtn').addEventListener('click', makePdf);
 
 // ---------- avvio e aggiornamento automatico ----------
 renderStrip(); render();

@@ -333,12 +333,17 @@ function setStats(rows){
 
 // ---------- dati dal tuo Google Drive (tramite questo script) ----------
 let cfg = { url: '', key: '' };
+// memoria sicura: nell'app Android salva anche nelle preferenze del telefono (non si perde se chiudi l'app di colpo)
+const NS = window.AndroidStore || null;
+function pget(k){ try { if (NS) { const v = NS.get(k); if (v != null) return v; } } catch (e) {} try { return localStorage.getItem(k); } catch (e) { return null; } }
+function pset(k, v){ try { localStorage.setItem(k, v); } catch (e) {} try { if (NS) NS.set(k, String(v)); } catch (e) {} }
+function pdel(k){ try { localStorage.removeItem(k); } catch (e) {} try { if (NS) NS.del(k); } catch (e) {} }
 let users = null, user = null;   // elenco dei nickname e quello scelto ('' = cartella principale)
 // collegamento già pronto (modificabile dall'ingranaggio)
 const DEF_URL = 'https://script.google.com/macros/s/AKfycbyqYq8dKXpC9VWgnusPL6ih94moHfZRRA_gyvmVZTkzzLzgfM_lpRYyyebTwU5VJsOP/exec', DEF_KEY = '';   // la password non sta nel codice: la chiede la schermata «Area riservata»
 try {
-  if (!localStorage.getItem('rimei_def1')) { localStorage.setItem('rimei_url', DEF_URL); localStorage.setItem('rimei_def1', '1'); }
-  cfg.url = localStorage.getItem('rimei_url') || ''; cfg.key = localStorage.getItem('rimei_key') || ''; user = localStorage.getItem('rimei_user');
+  if (!pget('rimei_def1')) { pset('rimei_url', DEF_URL); pset('rimei_def1', '1'); }
+  cfg.url = pget('rimei_url') || ''; cfg.key = pget('rimei_key') || ''; user = pget('rimei_user');
 } catch (e) { cfg.url = DEF_URL; cfg.key = DEF_KEY; }
 async function api(params, c){
   c = c || cfg;
@@ -380,8 +385,7 @@ function applyUsers(j){
   if (!j || !Array.isArray(j.utenti)) { users = []; user = ''; renderUsers(); return; }   // script senza nickname
   users = j.utenti.map(n => ({ v: n, n }));
   if (j.senzaNome) users.push({ v: '', n: 'Senza nome' });
-  if (!users.some(u => u.v === user)) user = users.length ? users[0].v : '';
-  try { localStorage.setItem('rimei_user', user); } catch (e) {}
+  if (!users.some(u => u.v === user)) { const pref = pget('rimei_user'); user = users.some(u => u.v === pref) ? pref : (users.length ? users[0].v : ''); }
   renderUsers();
 }
 async function loadUsers(){
@@ -396,14 +400,15 @@ async function loadUsers(){
 }
 function pickUser(v){
   if (v === user) return;
-  user = v; try { localStorage.setItem('rimei_user', v); } catch (e) {}
+  user = v; pset('rimei_user', v);
   rowsByDay = {}; days = []; cur = null; renderUsers(); renderStrip(); render();
   startAll(false);
 }
 $('users').addEventListener('click', e => { const b = e.target.closest('[data-user]'); if (b) pickUser(b.dataset.user); });
 // ---------- password ----------
 function wipeLocal(){
-  try { Object.keys(localStorage).filter(k => k.indexOf('rimei_c_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.removeItem('rimei_key'); localStorage.removeItem('rimei_user'); } catch (e) {}
+  try { Object.keys(localStorage).filter(k => k.indexOf('rimei_c_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  pdel('rimei_key'); pdel('rimei_user');
 }
 function lockScreen(msg){
   cfg.key = ''; wipeLocal();
@@ -431,7 +436,7 @@ $('lockForm').addEventListener('submit', async e => {
   } finally { $('lockGo').disabled = false; }
   function ok(){
     cfg.key = pw.toUpperCase();
-    try { localStorage.setItem('rimei_key', cfg.key); localStorage.setItem('rimei_url', cfg.url); } catch (e) {}
+    pset('rimei_key', cfg.key); pset('rimei_url', cfg.url);
     $('lockPw').value = ''; $('lock').classList.add('hid');
     startAll(false);
   }
@@ -463,7 +468,7 @@ $('cfgSave').addEventListener('click', async () => {
   try {
     const j = await api({ azione: 'elenco' }, c);
     cfg = c;
-    try { localStorage.setItem('rimei_url', c.url); localStorage.setItem('rimei_key', c.key); } catch (e) {}
+    pset('rimei_url', c.url); pset('rimei_key', c.key);
     m.style.color = 'var(--g)'; m.textContent = 'Collegato! ' + (j.days.length ? j.days.length + ' giornate trovate.' : 'La cartella è ancora vuota.');
     setTimeout(() => $('ov').classList.add('hid'), 700);
     rowsByDay = {}; users = null; startAll();
@@ -547,7 +552,6 @@ async function startAll(force){
     const ures = { ok: true, utenti: j.utenti, senzaNome: j.senzaNome };
     cset('u', ures);
     user = j.utente; applyUsers(ures); user = j.utente;
-    try { localStorage.setItem('rimei_user', user); } catch (e) {}
     renderUsers();
     cset('l_' + (user || ''), { folder: j.folder, days: j.days });
     days = []; applyList(j, false);

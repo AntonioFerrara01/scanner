@@ -345,7 +345,7 @@ async function api(params, c){
   if ((params.azione === 'elenco' || params.azione === 'giorno') && j.days === undefined && j.csv === undefined) throw new Error('lo script non è aggiornato per l\'app: incolla il nuovo codice e pubblica una nuova versione');
   return j;
 }
-const call = (fn, arg) => fn === 'elencoGiorni' ? api({ azione: 'elenco', utente: user || '' }) : api({ azione: 'giorno', utente: user || '', giorno: arg }).then(j => j.csv);
+const call = (fn, arg) => fn === 'elencoGiorni' ? api({ azione: 'elenco', utente: user || '', fresco: forceNet ? '1' : '' }) : api({ azione: 'giorno', utente: user || '', giorno: arg, fresco: forceNet ? '1' : '' }).then(j => j.csv);
 function renderUsers(){
   const list = users || [];
   $('usersBar').classList.toggle('hid', list.length < 1);
@@ -384,7 +384,7 @@ function pickUser(v){
   if (v === user) return;
   user = v; try { localStorage.setItem('rimei_user', v); } catch (e) {}
   rowsByDay = {}; days = []; cur = null; renderUsers(); renderStrip(); render();
-  loadList(false);
+  startAll(false);
 }
 $('users').addEventListener('click', e => { const b = e.target.closest('[data-user]'); if (b) pickUser(b.dataset.user); });
 function openCfg(msg){
@@ -483,8 +483,43 @@ async function loadDay(day, quiet){
   if (prev && cget('g_' + (user || '') + '_' + prev.day) == null) fetchDay(prev.day).catch(() => {});
 }
 function reload(){ rowsByDay = {}; startAll(true); }
+// una sola richiesta all'apertura (script veloce); se lo script è vecchio uso le tre richieste
 async function startAll(force){
   forceNet = !!force;
+  const cu0 = cget('u');
+  if (cu0 && !users) { if (cu0.old) { users = []; user = ''; renderUsers(); } else applyUsers(cu0); }
+  const c0 = cget('l_' + (user || ''));
+  if (c0 && !days.length) { applyList(c0, true); if (cur) { showDay(cur); render(); } }
+  try {
+    const j = await api({ azione: 'tutto', utente: user || '', giorno: cur && cur !== todayKey() ? cur : '', fresco: force ? '1' : '' });
+    if (!Array.isArray(j.days)) throw new Error('azione sconosciuta');
+    const ures = { ok: true, utenti: j.utenti, senzaNome: j.senzaNome };
+    cset('u', ures);
+    user = j.utente; applyUsers(ures); user = j.utente;
+    try { localStorage.setItem('rimei_user', user); } catch (e) {}
+    renderUsers();
+    cset('l_' + (user || ''), { folder: j.folder, days: j.days });
+    days = []; applyList(j, false);
+    if (j.giorno) {
+      cset('g_' + (user || '') + '_' + j.giorno, j.csv || '');
+      cur = j.giorno; rowsByDay[cur] = decorate(parseCsv(j.csv || ''));
+      renderStrip(); render();
+      const i = days.findIndex(d => d.day === cur), prev = days[i + 1];
+      if (prev && cget('g_' + (user || '') + '_' + prev.day) == null) fetchDay(prev.day).catch(() => {});
+    }
+    forceNet = false;
+    return;
+  } catch (e) {
+    const msg = e && e.message ? e.message : String(e);
+    if (!/azione sconosciuta/.test(msg)) {
+      st((/fetch|network|Failed/i.test(msg) ? 'Nessuna connessione a internet' + (c0 ? ': vedi i dati salvati' : '') : 'Non riesco a leggere il Drive: ' + msg), true);
+      if (/chiave|aggiornato|non valida|link|accedere|errore/.test(msg)) openCfg(msg);
+      return;
+    }
+  }
+  return startAllOld();
+}
+async function startAllOld(){
   const cu = cget('u');
   if (cu && !users) { if (cu.old) { users = []; user = ''; renderUsers(); } else applyUsers(cu); }
   const before = user;

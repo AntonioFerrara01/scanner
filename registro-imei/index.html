@@ -46,6 +46,8 @@ button:hover{border-color:var(--ac)}
 .top .row{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
 .brand{display:flex;align-items:center;gap:14px}
 .brand svg{flex:none;filter:drop-shadow(0 0 10px rgba(25,240,255,.55))}
+.brand .logo{flex:none;width:56px;height:56px;filter:drop-shadow(0 0 10px rgba(150,60,255,.55))}
+.lock-logo{display:block;width:150px;height:150px;margin:0 auto 6px;filter:drop-shadow(0 0 18px rgba(150,60,255,.6))}
 .top h1{font-size:clamp(26px,4.6vw,40px);color:#fff;text-shadow:0 0 18px rgba(25,240,255,.45)}
 .top h1 small{display:block;font:700 13px/1.4 Rajdhani,sans-serif;letter-spacing:.32em;color:var(--ac2);margin-top:4px;text-shadow:0 0 10px rgba(255,43,214,.6)}
 #st{font-size:14px;color:var(--mut);max-width:440px;padding:6px 12px;border:1px solid var(--rule);border-radius:6px;background:rgba(10,15,22,.7)}
@@ -78,7 +80,7 @@ button:hover{border-color:var(--ac)}
 <header class="top">
   <div class="row">
     <div class="brand">
-      <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 1h39v39l-7 7H1V8z" fill="#0a0f16" stroke="#19f0ff" stroke-width="2"/><g fill="#19f0ff"><rect x="10" y="13" width="3" height="22"/><rect x="15" y="13" width="1.5" height="22"/><rect x="19" y="13" width="4" height="22"/><rect x="25" y="13" width="1.5" height="22"/><rect x="28.5" y="13" width="3" height="22"/><rect x="33.5" y="13" width="1.5" height="22"/><rect x="36.5" y="13" width="1.5" height="22"/></g><rect x="6" y="23" width="36" height="2" fill="#ff2bd6"/></svg>
+      <img class="logo" src="logo.webp" width="56" height="56" alt="">
       <h1>Registro IMEI<small>GIORNATE DI LAVORO</small></h1>
     </div>
     <div class="hdr-r"><div id="st">Leggo la cartella «Registro IMEI»…</div><button id="gear" aria-label="Collegamento"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#19f0ff" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
@@ -180,6 +182,7 @@ main{max-width:980px;margin:0 auto;padding:20px max(3vw,16px,env(safe-area-inset
 
 <div class="ov hid" id="lock" role="dialog" aria-modal="true" aria-labelledby="lockT">
   <form class="box" id="lockForm" autocomplete="on">
+    <img class="lock-logo" src="logo.webp" width="150" height="150" alt="">
     <h2 id="lockT">Area riservata</h2>
     <p class="mut" style="margin:0">Scrivi la password per vedere i registri. Questo dispositivo la ricorderà finché non premi «Esci».</p>
     <input type="text" name="username" value="Registro IMEI" autocomplete="username" class="hid" aria-hidden="true">

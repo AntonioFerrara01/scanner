@@ -6,3 +6,4 @@ body{background:radial-gradient(1100px 700px at 30% 0,#1e3a5f,#0f172a 70%) no-re
 .sheet h2{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff;margin:calc(-1*clamp(20px,3.4vw,38px));margin-bottom:0;padding:22px clamp(20px,3.4vw,38px)}
 .feat,.st,dl{margin-top:26px}.feat>div{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 dl>:nth-child(-n+2){border-top:0}:focus-visible{outline-color:#93c5fd}
+@media(max-width:700px){:root{--tx:#fff;--bk:#fff;--tm:#cbd5e1}html .bar,html .tabs,html .giu{border-color:#334155}html body .sheet{background:#fff;border-radius:18px;padding:16px}html .np a{border-color:#334155}html .tabs a[aria-current]{border-bottom-color:#93c5fd}}

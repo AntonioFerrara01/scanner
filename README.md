@@ -1,6 +1,6 @@
 # Le app di Antonio Ferrara
 
-Dieci app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
+Undici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
 
 **Pagina principale:** https://antonioferrara01.github.io/scanner/app/
 
@@ -20,5 +20,6 @@ Dieci app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e
 ## Telefono e PC
 
 - [TG Cloud](https://antonioferrara01.github.io/scanner/app/tg-cloud/): Usa il tuo account Telegram come un disco online, con cartelle, ricerca e link da condividere.
+- [Salute Batteria](https://antonioferrara01.github.io/scanner/app/salute-batteria/): Ti dice quanta capacità ha ancora la batteria del tuo telefono, misurandola mentre ricarica.
 - [EQ Cuffie](https://antonioferrara01.github.io/scanner/app/eq-cuffie/): Un equalizzatore che ricorda il suono giusto per ogni cuffia e lo applica quando la colleghi.
 - [Scudo DNS](https://antonioferrara01.github.io/scanner/app/scudo-dns/): Cifra le richieste DNS del telefono, così wifi e operatore non leggono quali siti cerchi.

@@ -1,0 +1,24 @@
+# Le app di Antonio Ferrara
+
+Dieci app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
+
+**Pagina principale:** https://antonioferrara01.github.io/scanner/app/
+
+## In laboratorio
+
+- [SmartScan Pro](https://antonioferrara01.github.io/scanner/app/smartscan-pro/): Spari il codice di un telefono e lei riconosce il modello, tiene il conto e prepara il file Excel.
+- [Registro IMEI](https://antonioferrara01.github.io/scanner/app/registro-imei/): Registra ogni IMEI che spari, anche mentre lavori in un altro programma, e ti mostra le giornate sul telefono.
+- [Firmware iPhone](https://antonioferrara01.github.io/scanner/firmware-iphone/): Scarica l'ultimo iOS per gli iPhone che scegli, lo importa in 3uTools e lo copia sugli altri PC.
+- [Preventivi](https://antonioferrara01.github.io/scanner/app/preventivi/): Calcola quanto costa una riparazione e crea il PDF da dare al cliente.
+
+## Ogni giorno
+
+- [Buste paga](https://antonioferrara01.github.io/scanner/app/buste-paga/): Mette in ordine i PDF dei cedolini per mese e anno e li copia su Google Drive.
+- [Rifornimenti](https://antonioferrara01.github.io/scanner/app/rifornimenti/): A ogni pieno segni spesa e chilometri: ti dice quanto consumi e quanto costano 100 km.
+- [Badge](https://antonioferrara01.github.io/scanner/app/badge/): Il QR del cartellino di lavoro sempre pronto sul telefono e sull'orologio.
+
+## Telefono e PC
+
+- [TG Cloud](https://antonioferrara01.github.io/scanner/app/tg-cloud/): Usa il tuo account Telegram come un disco online, con cartelle, ricerca e link da condividere.
+- [EQ Cuffie](https://antonioferrara01.github.io/scanner/app/eq-cuffie/): Un equalizzatore che ricorda il suono giusto per ogni cuffia e lo applica quando la colleghi.
+- [Scudo DNS](https://antonioferrara01.github.io/scanner/app/scudo-dns/): Cifra le richieste DNS del telefono, così wifi e operatore non leggono quali siti cerchi.

@@ -1,0 +1,14 @@
+/* griglia scura, angoli fucsia, bordo azzurro neon */
+@font-face{font-family:Orbitron;font-weight:600;font-display:swap;src:url(../font/orbitron-latin-600.woff2)}
+@font-face{font-family:Orbitron;font-weight:700 800;font-display:swap;src:url(../font/orbitron-latin-800.woff2)}
+:root{color-scheme:dark;--bg:#0a0c16;--panel:#121829;--panel2:#10162b;--barbg:#0a0c16;--ink:#ecf0ff;--mu:#a1abcc;--line:#283052;--ac:#00e5ff;--acink:#04121a;--hf:Orbitron,sans-serif;--r:0;--rb:4px;--rn:0}
+body{background-image:linear-gradient(#11162a 1px,transparent 1px),linear-gradient(90deg,#11162a 1px,transparent 1px);background-size:40px 40px}
+.bar{border-bottom:2px solid;border-image:linear-gradient(90deg,#00e5ff 50%,#ff2e97 50%) 1}
+h1{text-transform:uppercase;letter-spacing:.03em;font-weight:800}h2{text-transform:uppercase;letter-spacing:.03em;font-size:clamp(20px,2.6vw,27px)}h3{font-family:Inter;font-size:18px}
+.btn{box-shadow:0 0 16px rgba(0,229,255,.35)}
+.tabs{gap:2px;border-bottom:1px solid var(--line)}.tabs a{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mu);font:600 13px Orbitron}
+.tabs a:first-child,.tabs a:hover{color:var(--ink);background:rgba(0,229,255,.08);border-color:var(--ac)}
+.sheet{position:relative;border-color:rgba(0,229,255,.55);box-shadow:0 0 30px -12px rgba(0,229,255,.35)}
+.sheet::before,.sheet::after{content:"";position:absolute;width:26px;height:26px;pointer-events:none}
+.sheet::before{left:-1px;top:-1px;border-left:3px solid #ff2e97;border-top:3px solid #ff2e97}.sheet::after{right:-1px;bottom:-1px;border-right:3px solid #ff2e97;border-bottom:3px solid #ff2e97}
+.feat{gap:0 40px}.feat>div{border-bottom:1px dashed var(--line);padding:16px 0}.feat h3{color:var(--ac)}

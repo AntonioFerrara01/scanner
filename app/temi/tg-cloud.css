@@ -1,0 +1,9 @@
+/* blu Telegram, righe come file */
+:root{color-scheme:dark;--bg:#0e1621;--panel:#17212b;--panel2:#1e2c3a;--ink:#e9eef3;--mu:#9aabbb;--line:#253445;--ac:#2aabee;--acink:#fff;--r:14px;--rb:11px}
+.tabs{gap:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 8px}.tabs a{border:0;background:none;padding:0 12px}.tabs a+a::before{content:"/";color:var(--mu);margin-right:22px;margin-left:-8px}.tabs a:hover{color:var(--ac)}
+.st li::before{background:var(--panel2);color:var(--ac)}
+.feat{grid-template-columns:minmax(0,1fr);gap:2px}
+.feat>div{--c:#2b4a66;position:relative;padding:12px 12px 12px 74px;border-radius:12px;min-height:68px}.feat>div:hover{background:var(--panel2)}
+.feat>div::before{content:attr(data-t);position:absolute;left:12px;top:13px;width:46px;height:46px;border-radius:11px;display:grid;place-items:center;background:var(--c);color:#fff;font-size:13px;font-weight:700}
+.feat>div:nth-child(2){--c:#1f7fd6}.feat>div:nth-child(3){--c:#a86e00}.feat>div:nth-child(4){--c:#2b7a4b}.feat>div:nth-child(5){--c:#8e44ad}.feat>div:nth-child(6){--c:#c0392b}.feat h3{margin:0}
+.btn{background:linear-gradient(135deg,#1c82c8,#1a6cba)}

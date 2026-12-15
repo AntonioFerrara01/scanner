@@ -1,0 +1,8 @@
+/* blu notte e cartellino bianco */
+:root{color-scheme:light;--bg:#0f172a;--panel:#fff;--panel2:#fff;--barbg:transparent;--ink:#0f172a;--mu:#475569;--line:#e2e8f0;--ac:#2563eb;--acink:#fff;--bf:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r:22px;--rb:14px}
+body{background:radial-gradient(1100px 700px at 30% 0,#1e3a5f,#0f172a 70%) no-repeat #0f172a}
+.bar{border:0}.bar b,.hero,.np a,footer{color:#fff}.hero .tx>p,.cta small,figcaption,footer{color:#cbd5e1}.np a:hover{color:#93c5fd}footer{border-color:#334155}
+.sheet{overflow:hidden;border:0;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.sheet h2{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff;margin:calc(-1*clamp(20px,3.4vw,38px));margin-bottom:0;padding:22px clamp(20px,3.4vw,38px)}
+.feat,.st,dl{margin-top:26px}.feat>div{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+dl>:nth-child(-n+2){border-top:0}:focus-visible{outline-color:#93c5fd}

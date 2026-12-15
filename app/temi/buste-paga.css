@@ -1,0 +1,8 @@
+/* nero e blu, caselle dei mesi */
+:root{color-scheme:dark;--bg:#0f1012;--panel:#191b20;--panel2:#24272e;--barbg:#0f1012;--ink:#f3f4f6;--mu:#a5a9b3;--line:#2a2d35;--ac:#8aa5ff;--acink:#fff;--r:24px;--rb:999px;--rn:12px}
+h1{font-weight:800;letter-spacing:-.03em}h2{font-weight:800;letter-spacing:-.02em}
+.btn,.st li::before,.tabs a:first-child{background:#3a66ff;color:#fff;border-color:#3a66ff}
+.sheet{border:0}
+.feat{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.feat>div{background:#3258e0;border-radius:16px;padding:18px}.feat h3{font-size:20px;letter-spacing:-.01em;color:#fff}.feat p{color:#e6ecff;font-size:16px;line-height:1.5}
+@media(max-width:820px){.feat{grid-template-columns:minmax(0,1fr)}}

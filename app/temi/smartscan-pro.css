@@ -1,0 +1,8 @@
+/* ardesia e indaco, righe da tabella scansioni */
+:root{color-scheme:dark;--bg:#020617;--panel:#0f172a;--panel2:#0f172a;--barbg:#0f172a;--ink:#f1f5f9;--mu:#94a3b8;--line:#1e293b;--ac:#818cf8;--acink:#fff;--r:16px;--rb:9px;--rn:9px}
+.btn,.st li::before{background:#4f46e5}
+.tabs a:first-child{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.feat{grid-template-columns:minmax(0,1fr);gap:0;counter-reset:f;margin-inline:calc(-1*clamp(20px,3.4vw,38px));border-top:1px solid var(--line)}
+.feat>div{counter-increment:f;display:grid;grid-template-columns:34px minmax(0,4fr) minmax(0,8fr);gap:14px;align-items:center;padding:15px clamp(20px,3.4vw,38px);border-bottom:1px solid var(--line)}
+.feat>div::before{content:counter(f);color:var(--mu);font-size:14px}.feat>div:nth-child(odd){background:#0b1223}.feat h3{margin:0;font-size:17px}
+@media(max-width:820px){.feat>div{grid-template-columns:24px minmax(0,1fr);gap:4px 10px}.feat p{grid-column:2}}

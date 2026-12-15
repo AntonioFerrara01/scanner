@@ -1,0 +1,6 @@
+/* nero blu e ciano, pillole e dispositivi collegati */
+:root{color-scheme:dark;--bg:#0b0e13;--panel:#121720;--panel2:#18202b;--barbg:linear-gradient(90deg,#0f1722,#0b0e13);--ink:#f1f5f9;--mu:#94a3b8;--line:#232a35;--ac:#22d3ee;--acink:#03141a;--r:18px;--rb:99px}
+.bar img{box-shadow:0 0 18px #22d3ee44}
+.tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+.feat>div{background:var(--panel2);border:1.5px solid transparent;border-radius:14px;padding:16px 18px}.feat>div:first-child{border-color:var(--ac);box-shadow:0 0 0 3px #22d3ee22}
+.feat h3::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;margin-right:10px;vertical-align:1px}

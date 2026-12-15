@@ -1,0 +1,5 @@
+/* verde protezione, forme a interruttore */
+:root{color-scheme:dark;--bg:#07140d;--panel:#0d2116;--panel2:#12301f;--ink:#ecfdf3;--mu:#a3c4b1;--line:#1d4530;--ac:#4ade80;--acink:#052e16;--r:20px;--rb:99px}
+.tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+.feat>div{background:var(--panel2);border-radius:16px;padding:18px 18px 18px 84px;position:relative}
+.feat>div::before{content:"";position:absolute;left:18px;top:20px;width:48px;height:28px;border-radius:99px;background:radial-gradient(circle at 34px 14px,#052e16 10px,transparent 10.6px),var(--ac)}

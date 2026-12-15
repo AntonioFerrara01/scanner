@@ -1,0 +1,14 @@
+/* HUD neon: Orbitron, Rajdhani, ciano e magenta */
+@font-face{font-family:Orbitron;font-weight:600;font-display:swap;src:url(../font/orbitron-latin-600.woff2)}
+@font-face{font-family:Orbitron;font-weight:700 800;font-display:swap;src:url(../font/orbitron-latin-800.woff2)}
+@font-face{font-family:Rajdhani;font-weight:500;font-display:swap;src:url(../font/rajdhani-latin-500.woff2)}
+@font-face{font-family:Rajdhani;font-weight:600 700;font-display:swap;src:url(../font/rajdhani-latin-700.woff2)}
+:root{color-scheme:dark;--bg:#07090d;--panel:#0e131b;--panel2:#111824;--barbg:#0a0e15;--ink:#e9f3ff;--mu:#9fb2c6;--line:#1f2b3a;--ac:#19f0ff;--acink:#04121a;--hf:Orbitron,sans-serif;--bf:Rajdhani,system-ui,sans-serif;--r:4px;--rb:6px;--rn:4px}
+body{font-size:19px;font-weight:500;line-height:1.45;background:radial-gradient(900px 500px at 85% -5%,rgba(255,43,214,.16),transparent 60%),radial-gradient(800px 500px at 0 0,rgba(25,240,255,.14),transparent 60%),repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 4px),var(--bg)}
+h1{color:#fff;text-shadow:0 0 18px rgba(25,240,255,.45)}h1,h2{font-weight:800}h3{font-size:17px;font-weight:600}
+.btn{box-shadow:0 0 16px -2px var(--ac)}
+.sheet{position:relative;border-top:3px solid;border-image:linear-gradient(90deg,#19f0ff,#ff2bd6) 1;border-inline:0;border-bottom:0}
+.tabs a:first-child{border-color:var(--ac);color:var(--ac);box-shadow:inset 0 0 18px rgba(25,240,255,.2)}
+.feat>div{--c:#19f0ff;background:#0a0f16;border:1px solid var(--line);border-left:4px solid var(--c);padding:16px 18px}
+.feat>div:nth-child(6n+2){--c:#9fc7ff}.feat>div:nth-child(6n+3){--c:#ff3b5c}.feat>div:nth-child(6n+4){--c:#ffb020}.feat>div:nth-child(6n+5){--c:#3dff7a}.feat>div:nth-child(6n){--c:#ff2bd6}
+.feat h3{color:var(--c)}dt{color:#ff7be4}

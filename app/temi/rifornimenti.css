@@ -1,0 +1,6 @@
+/* grigio caldo e verde acqua, schede dello storico */
+:root{color-scheme:dark;--bg:#161615;--panel:#222221;--panel2:#222221;--barbg:#161615;--ink:#f1f0ec;--mu:#aeada6;--line:#363633;--ac:#2dd4bf;--acink:#06201d;--bf:system-ui,-apple-system,"Segoe UI",sans-serif;--r:14px;--rb:10px;--rn:99px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tabs a{justify-content:center;text-align:center;padding:0 6px}
+.tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+.feat>div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
+.feat h3{display:inline-block;background:var(--ac);color:var(--acink);border-radius:99px;padding:3px 12px;font-size:15px;margin-bottom:8px}

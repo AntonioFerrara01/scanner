@@ -6,9 +6,9 @@ Dieci app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e
 
 ## In laboratorio
 
-- [SmartScan Pro](https://antonioferrara01.github.io/scanner/app/smartscan-pro/): Spari il codice di un telefono e lei riconosce il modello, tiene il conto e prepara il file Excel.
 - [Registro IMEI](https://antonioferrara01.github.io/scanner/app/registro-imei/): Registra ogni IMEI che spari, anche mentre lavori in un altro programma, e ti mostra le giornate sul telefono.
 - [Firmware iPhone](https://antonioferrara01.github.io/scanner/firmware-iphone/): Scarica l'ultimo iOS per gli iPhone che scegli, lo importa in 3uTools e lo copia sugli altri PC.
+- [Bomb Battery Tester](https://antonioferrara01.github.io/scanner/app/bomb-battery-tester/): Colleghi un telefono Android al PC e vedi quanto è consumata la batteria: salute, cicli e capacità.
 - [Preventivi](https://antonioferrara01.github.io/scanner/app/preventivi/): Calcola quanto costa una riparazione e crea il PDF da dare al cliente.
 
 ## Ogni giorno

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISO Leggera: Windows 11 e 10 senza le app inutili</title>
+<meta name="description" content="Prepara una ISO di Windows 11 o 10 già ripulita: scegli un preset, premi un pulsante e installi un Windows pulito.">
+<meta property="og:title" content="ISO Leggera: Windows 11 e 10 senza le app inutili">
+<meta property="og:description" content="Prepara una ISO di Windows 11 o 10 già ripulita: scegli un preset, premi un pulsante e installi un Windows pulito.">
+<meta property="og:image" content="https://antonioferrara01.github.io/scanner/app/img/iso-leggera.webp">
+<link rel="canonical" href="https://antonioferrara01.github.io/scanner/app/iso-leggera/">
+<link rel="icon" href="../img/icona-iso-leggera.svg">
+<link rel="stylesheet" href="../stile.css">
+<link rel="stylesheet" href="../temi/iso-leggera.css">
+<link rel="stylesheet" href="../mobile.css">
+<meta name="theme-color" content="#0f0c16">
+<script src="../mobile.js" defer></script>
+</head>
+<body>
+<header class="bar"><div class="w"><img src="../img/icona-iso-leggera.svg" width="36" height="36" alt=""><b>ISO Leggera</b><a href="../#iso-leggera">Tutte le app</a></div></header>
+<main class="w">
+<div class="hero"><div class="tx"><img class="ic" src="../img/icona-iso-leggera.svg" width="72" height="72" alt=""><h1>ISO Leggera</h1><p>Apri la ISO originale di Windows 11 o 10, scegli un preset e ottieni una ISO nuova già senza le app inutili. La pulizia la fai prima, non dopo aver installato.</p><div class="cta"><button class="btn manda" type="button">Manda il link al PC</button><a class="btn" href="../download/ISOLeggera.exe" download>Scarica per Windows</a><small>Versione 1.0, 175 KB, gratis. Non si installa: lo apri e basta. Serve Windows 10 o 11 a 64 bit.</small></div></div><figure><img class="shot" src="../img/iso-leggera.webp" width="1120" height="740" alt="ISO Leggera: la ISO scelta a sinistra, i sei preset in alto e l'elenco delle app da togliere con la descrizione di ognuna"><figcaption>Il preset «Consigliato» ha già spuntato 36 voci su 62.</figcaption></figure></div>
+<nav class="tabs" aria-label="In questa pagina"><a href="#cosa-fa">Cosa fa</a><a href="#come-si-usa">Come si usa</a><a href="#da-sapere">Da sapere</a></nav>
+<section class="sheet" id="cosa-fa"><h2>Cosa fa</h2>
+<div class="feat">
+<div><h3>Sei preset già pronti</h3><p>Leggero, Consigliato, Gaming, Ufficio, PC vecchio e Massimo: spuntano loro tutto quello che va tolto, non devi scegliere voce per voce.</p></div>
+<div><h3>Ogni voce spiegata in italiano</h3><p>Accanto a ogni riga c'è scritto cosa fa e cosa perdi se la togli. Puoi partire da un preset e cambiare quello che vuoi.</p></div>
+<div><h3>Il pulsante «Tieni»</h3><p>Un clic per salvare Xbox, OneDrive o Office senza andarli a cercare nell'elenco. Le tue scelte si salvano nel preset «Il mio».</p></div>
+<div><h3>Il ripristino è incluso</h3><p>Puoi togliere anche Microsoft Store, Windows Update e Defender: dentro Windows resta «Ripristina Windows», che li rimette quando vuoi.</p></div>
+<div><h3>Account locale e driver</h3><p>Niente account Microsoft obbligatorio, il tuo utente già creato e, se vuoi, i driver del PC già dentro la ISO.</p></div>
+<div><h3>La ISO originale non si tocca</h3><p>Ne crea una nuova, accanto scrive un rapporto con tutto quello che è stato tolto e con quello che non si è potuto togliere.</p></div>
+</div></section>
+<section class="sheet" id="come-si-usa"><h2>Come si usa</h2>
+<ol class="st">
+<li><div><h3>Scarica la ISO originale</h3><p>Dal sito Microsoft: i pulsanti per <a href="https://www.microsoft.com/software-download/windows11">Windows 11</a> e <a href="https://www.microsoft.com/software-download/windows10">Windows 10</a> sono anche dentro il programma.</p></div></li>
+<li><div><h3>Apri ISO Leggera e scegli il file</h3><p>Il programma legge la ISO e ti mostra le edizioni che contiene: spunta quelle che vuoi tenere, di solito Home e Pro.</p></div></li>
+<li><div><h3>Scegli un preset</h3><p>Se non sai quale, «Consigliato» va bene per quasi tutti. Poi controlla l'elenco e togli o aggiungi quello che vuoi.</p></div></li>
+<li><div><h3>Premi «Crea ISO»</h3><p>Al termine metti la nuova ISO su chiavetta con <a href="https://rufus.ie">Rufus</a> e installa. Provala prima in una macchina virtuale o su un PC senza dati importanti.</p></div></li>
+</ol></section>
+<section class="sheet" id="da-sapere"><h2>Da sapere</h2>
+<dl>
+<dt>Dove funziona</dt><dd>Windows 10 o 11 a 64 bit. Si apre come amministratore perché deve aprire e modificare l'immagine di Windows.</dd>
+<dt>Spazio e tempo</dt><dd>Servono circa 30 GB liberi su un disco NTFS e internet, perché scarica da Microsoft lo strumento che scrive la ISO (oscdimg). Ogni edizione richiede dai 10 ai 30 minuti.</dd>
+<dt>Cosa resta sempre</dt><dd>Microsoft Store, Windows Update e Microsoft Defender restano, a meno che non sia tu a toglierli nell'ultimo gruppo dell'elenco: nessun preset li tocca.</dd>
+<dt>Se togli Store, Update o Defender</dt><dd>Nel Windows installato trovi «Ripristina Windows» sul Desktop e in C:\ISO Leggera. Rimette ognuna delle tre cose con i valori originali letti dalla tua ISO. Per il Defender serve un riavvio, per lo Store internet e qualche minuto.</dd>
+<dt>Senza Defender e senza aggiornamenti</dt><dd>Il PC resta senza antivirus e senza correzioni di sicurezza finché non li riattivi. Toglili solo se sai cosa stai facendo o se installi un altro antivirus.</dd>
+<dt>Microsoft Edge</dt><dd>Se lo togli, il Windows appena installato parte senza browser: tieni su chiavetta l'installer di quello che userai. Gli aggiornamenti di Windows possono rimetterlo.</dd>
+<dt>PC senza TPM 2.0</dt><dd>Il preset «PC vecchio» salta il controllo e fa installare Windows 11 anche dove non è supportato. Microsoft non garantisce gli aggiornamenti su quei PC.</dd>
+<dt>Licenza e attivazione</dt><dd>La ISO resta quella di Microsoft: il tuo codice o la licenza digitale del PC funzionano come sempre. Durante l'installazione puoi scegliere l'edizione da installare.</dd>
+<dt>«PC protetto da Windows»</dt><dd>L'avviso può comparire perché il programma non ha una firma digitale a pagamento. Se l'hai scaricato da qui, premi «Ulteriori informazioni» e poi «Esegui comunque».</dd>
+</dl></section>
+<nav class="np" aria-label="Altre app"><a href="../bomb-battery-tester/"><img src="../img/icona-bomb-battery-tester.png" width="40" height="40" alt="">Precedente: Bomb Battery Tester</a><a href="../preventivi/"><img src="../img/icona-preventivi.png" width="40" height="40" alt="">Successiva: Preventivi</a></nav>
+</main>
+<footer><div class="w"><p>Progetti indipendenti di Antonio Ferrara. I marchi citati appartengono ai rispettivi proprietari.</p></div></footer>
+</body>
+</html>

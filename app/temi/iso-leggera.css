@@ -1,0 +1,7 @@
+/* viola scuro e lilla, come il programma */
+:root{color-scheme:dark;--bg:#0f0c16;--panel:#19142a;--panel2:#231c38;--barbg:#19142a;--ink:#eeeaf6;--mu:#aca2c0;--line:#3e3258;--ac:#a86bff;--acink:#140a26;--r:18px;--rb:12px;--rn:12px}
+.sheet h2{border-left:5px solid var(--ac);padding-left:16px}#come-si-usa h2{border-color:#ff8ab4}#da-sapere h2{border-color:#6be0c0}
+.tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+.feat>div{--c:#a86bff;background:#130f21;border:1.5px solid var(--c);border-radius:16px;padding:18px 20px}
+.feat>div:nth-child(6n+2){--c:#ff8ab4}.feat>div:nth-child(6n+3){--c:#6be0c0}.feat>div:nth-child(6n+4){--c:#ffc46b}.feat>div:nth-child(6n+5){--c:#7fb0ff}.feat>div:nth-child(6n){--c:#c0a5ff}
+.hero .tx>p strong{color:var(--ink)}

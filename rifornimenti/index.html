@@ -2,142 +2,24 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Registro rifornimenti</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Segna ogni pieno con spesa, litri, chilometri e foto: calcola consumi e costo ogni 100 km.">
-<meta name="apple-mobile-web-app-title" content="Rifornimenti">
-<link rel="icon" href="../app/img/icona-rifornimenti.svg">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="manifest" href="manifest.json">
-<style>
-:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mu:#6b6a65;--ac:#0f766e;--ac2:#fff;--bd:#e3e1da;--rd:#b42318;color-scheme:light dark;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#222221;--tx:#f1f0ec;--mu:#a09f98;--ac:#2dd4bf;--ac2:#06201d;--bd:#363633;--rd:#f97066}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:560px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 10px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
-.tabs,.seg{display:flex;gap:6px;margin-bottom:12px}
-.tabs button,.seg button{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);font-weight:600}
-.tabs button.on,.seg button.on{background:var(--ac);color:var(--ac2);border-color:var(--ac)}
-.seg{margin:0 0 4px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;text-align:center}
-.stats b{display:block;font-size:18px}.stats span{font-size:12px;color:var(--mu)}
-label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
-input[type=number],input[type=date]{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ph{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.pb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:96px;border:1.5px dashed var(--bd);border-radius:12px;font-size:13px;color:var(--mu);text-align:center;cursor:pointer;overflow:hidden;position:relative;margin:0}
-.pb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pb input{display:none}
-button{font:inherit;border:0;border-radius:10px;padding:11px 12px;cursor:pointer}
-.main{width:100%;margin-top:14px;background:var(--ac);color:var(--ac2);font-weight:600}
-.err{color:var(--rd);font-size:13px;margin-top:8px;min-height:1em}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.mu{color:var(--mu);font-size:13px}
-.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--ac);color:var(--ac2);margin-right:4px}
-.th{display:flex;gap:8px;margin-top:8px}.th img{width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer}
-.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;min-height:44px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);font-weight:600}.acts .del{color:var(--rd);border-color:var(--rd)}
-#dlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10;align-items:center;justify-content:center;padding:16px}
-#dlg>div{background:var(--card);border-radius:14px;padding:18px;max-width:340px;width:100%}
-#dlg .two button{min-height:46px;font-weight:600}#dlg .no{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}#dlg .yes{background:var(--rd);color:#fff}
-#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9;align-items:center;justify-content:center;padding:16px}
-#ov img{max-width:100%;max-height:100%;border-radius:8px}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rifornimenti ora è un'app</title>
+<style>body{margin:0;background:#f2f4f6;color:#15202a;font:17px/1.5 system-ui,Roboto,"Segoe UI",sans-serif}main{max-width:480px;margin:auto;padding:32px 18px}h1{font-size:28px;line-height:1.15;margin:0 0 12px}a,button{display:block;width:100%;box-sizing:border-box;text-align:center;font:700 17px/1.3 inherit;font-family:inherit;padding:16px;margin-top:12px;border:0;border-radius:12px;background:#0f7b6c;color:#fff;text-decoration:none;cursor:pointer}a{background:#fff;color:#0f7b6c}#d{display:none}</style>
 </head>
-<body>
-<main>
-<h1>⛽ Registro rifornimenti</h1>
-<div class="tabs" id="tabs">
-<button data-t="all" class="on">Totale</button><button data-t="benzina">Benzina</button><button data-t="gpl">GPL</button>
-</div>
-<div class="card stats" id="stats"></div>
-<div class="card">
-<h2 id="ttl">Nuovo pieno</h2>
-<div class="seg" id="seg"><button data-f="benzina" class="on">Benzina</button><button data-f="gpl">GPL</button></div>
-<div class="ph">
-<label class="pb" id="b1"><span>📷 Foto scontrino<br>o display pompa</span><input type="file" accept="image/*" capture="environment" id="f1"></label>
-<label class="pb" id="b2"><span>📷 Foto km totali<br>dell’auto</span><input type="file" accept="image/*" capture="environment" id="f2"></label>
-</div>
-<div class="two">
-<div><label for="eur">Spesa (€)</label><input type="number" id="eur" inputmode="decimal" step="0.01" min="0" placeholder="es. 62,40"></div>
-<div><label for="lt">Litri (facoltativo)</label><input type="number" id="lt" inputmode="decimal" step="0.01" min="0" placeholder="es. 35,2"></div>
-</div>
-<label for="km">Km totali sul contachilometri</label>
-<input type="number" id="km" inputmode="numeric" min="0" placeholder="es. 84250">
-<label for="dt">Data</label>
-<input type="date" id="dt">
-<div class="err" id="err"></div>
-<button class="main" id="save">Salva rifornimento</button>
-<button class="main" id="canc" style="display:none;background:var(--bg);color:var(--tx);border:1px solid var(--bd)">Annulla modifica</button>
-</div>
-<h2>Storico</h2>
-<div id="list"></div>
-<p class="mu">Foto e dati restano solo in questo browser.</p>
-<p style="text-align:center;margin:0"><a href="../app/rifornimenti/" style="color:var(--ac);display:inline-block;padding:12px">Pagina dell’app</a></p>
-</main>
-<div id="ov"><img id="ovi" alt=""></div>
-<div id="dlg"><div><h2>Eliminare questo rifornimento?</h2><p class="mu">L’operazione non si può annullare.</p><div class="two"><button class="no" id="no">Annulla</button><button class="yes" id="yes">Elimina</button></div></div></div>
+<body><main><h1>Rifornimenti ora è un'app Android</h1>
+<div id="d"><p id="n"></p><p>Salvali in un file, installa l'app e lì premi «Veicoli» e poi «Importa backup».</p><button id="s">Salva i miei dati</button></div>
+<a href="../app/rifornimenti/">Vai all'app</a></main>
 <script>
-var mem=[],dbh=null,imgs=["",""],tab="all",fuel="benzina",edit=null,pend=null,gone=[];
-try{gone=JSON.parse(localStorage.getItem("gone")||"[]")}catch(e){}
-function markGone(id){gone.push(id);try{localStorage.setItem("gone",JSON.stringify(gone))}catch(e){}}
-function open_(){return new Promise(function(res){try{var r=indexedDB.open("rifornimenti",1);r.onupgradeneeded=function(){r.result.createObjectStore("e",{keyPath:"id"})};r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)}}catch(e){res(null)}})}
-function all(){return all0().then(function(a){return a.filter(function(x){return gone.indexOf(x.id)<0})})}
-function all0(){return new Promise(function(res){if(!dbh)return res(mem);try{var q=dbh.transaction("e").objectStore("e").getAll();q.onsuccess=function(){res(q.result)};q.onerror=function(){res(mem)}}catch(e){res(mem)}})}
-function put(o){if(!dbh){mem=mem.filter(function(x){return x.id!==o.id});mem.push(o);return Promise.resolve()}return new Promise(function(res){try{var t=dbh.transaction("e","readwrite");t.objectStore("e").put(o);t.oncomplete=res;t.onerror=res}catch(e){mem.push(o);res()}})}
-function del(id){markGone(id);if(!dbh){mem=mem.filter(function(x){return x.id!==id});return Promise.resolve()}return new Promise(function(res){try{var t=dbh.transaction("e","readwrite");t.objectStore("e").delete(id);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
-function shrink(f){return new Promise(function(res){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.6))};im.onerror=function(){res("")};im.src=u})}
-function $(i){return document.getElementById(i)}
-function fmt(n,d){return n.toLocaleString("it-IT",{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
-function sum(a,k){var s=0;a.forEach(function(x){s+=x[k]||0});return s}
-function mark(box,attr,val){Array.prototype.forEach.call(box.children,function(b){b.className=b.getAttribute(attr)===val?"on":""})}
-[1,2].forEach(function(n){$("f"+n).onchange=function(e){var f=e.target.files[0];if(!f)return;shrink(f).then(function(d){imgs[n-1]=d;var b=$("b"+n),o=b.querySelector("img");if(o)o.remove();var im=document.createElement("img");im.src=d;b.appendChild(im)})}});
-$("dt").value=new Date().toISOString().slice(0,10);
-$("tabs").onclick=function(e){var t=e.target.getAttribute("data-t");if(!t)return;tab=t;if(t!=="all"){fuel=t;mark($("seg"),"data-f",fuel)}mark($("tabs"),"data-t",tab);render()};
-$("seg").onclick=function(e){var f=e.target.getAttribute("data-f");if(!f)return;fuel=f;mark($("seg"),"data-f",fuel)};
-$("save").onclick=function(){
- var eur=parseFloat($("eur").value.replace(",",".")),km=parseFloat($("km").value),lt=parseFloat($("lt").value.replace(",","."))||0,dt=$("dt").value;
- if(!(eur>0)||!(km>0)){$("err").textContent="Inserisci la spesa e i km totali.";return}
- $("err").textContent="";
- put({id:edit?edit.id:Date.now(),fuel:fuel,eur:eur,lt:lt,km:km,dt:dt,p1:imgs[0]||(edit?edit.p1:""),p2:imgs[1]||(edit?edit.p2:"")}).then(function(){stopEdit();render()})};
-function cell(v,l){return"<div><b>"+v+"</b><span>"+l+"</span></div>"}
-function render(){all().then(function(a){
- a=a.map(function(x){x.fuel=x.fuel||"benzina";return x}).sort(function(x,y){return x.km-y.km});
- var m=new Date().toISOString().slice(0,7),f=tab==="all"?a:a.filter(function(x){return x.fuel===tab});
- var tot=sum(f,"eur"),lit=sum(f,"lt"),mon=sum(f.filter(function(x){return x.dt.slice(0,7)===m}),"eur");
- var withL=f.filter(function(x){return x.lt>0}),pl=withL.length?sum(withL,"eur")/sum(withL,"lt"):0;
- var h;
- if(tab==="all"){
-  var span=a.length>1?a[a.length-1].km-a[0].km:0,rest=a.slice(1),cost=tot-(a.length?a[0].eur:0);
-  var okL=rest.length&&rest.every(function(x){return x.lt>0}),kl=okL&&span>0?span/sum(rest,"lt"):0;
-  h=cell(fmt(tot,2)+" €","Speso in totale")+cell(fmt(span)+" km","Km percorsi")+cell(span>0?fmt(cost/span*100,2):"–","€ ogni 100 km")+
-    cell(fmt(mon,2)+" €","Speso questo mese")+cell(kl?fmt(kl,1):"–","Km per litro")+cell(pl?fmt(pl,3)+" €":"–","Prezzo medio al litro")
- }else{
-  var all$=sum(a,"eur");
-  h=cell(fmt(tot,2)+" €","Speso in totale")+cell(lit?fmt(lit,1)+" L":"–","Litri")+cell(pl?fmt(pl,3)+" €":"–","Prezzo medio al litro")+
-    cell(f.length,"Pieni")+cell(fmt(mon,2)+" €","Speso questo mese")+cell(all$?fmt(tot/all$*100)+"%":"–","Della spesa totale")
- }
- $("stats").innerHTML=h;
- var out="",i;
- for(i=f.length-1;i>=0;i--){var x=f[i],p=a[a.indexOf(x)-1]||null;
-  var d=p?x.km-p.km:0;
-  out+='<div class="card"><div class="row"><b>'+fmt(x.eur,2)+' €</b><span class="mu">'+x.dt.split("-").reverse().join("/")+'</span></div>'+
-  '<div class="mu"><span class="tag">'+(x.fuel==="gpl"?"GPL":"Benzina")+'</span>'+fmt(x.km)+' km'+(x.lt>0?' · '+fmt(x.lt,1)+' L · '+fmt(x.eur/x.lt,3)+' €/L':'')+(d>0?' · +'+fmt(d)+' km dall’ultimo pieno':'')+'</div>'+
-  '<div class="th">'+(x.p1?'<img src="'+x.p1+'" alt="Scontrino">':'')+(x.p2?'<img src="'+x.p2+'" alt="Contachilometri">':'')+'</div>'+
-  '<div class="acts"><button class="edt" data-id="'+x.id+'">✏️ Modifica</button><button class="del" data-id="'+x.id+'">🗑 Elimina</button></div></div>'}
- $("list").innerHTML=out||'<p class="mu">Ancora nessun rifornimento qui. Aggiungi il primo.</p>';
-})}
-$("list").onclick=function(e){var t=e.target;
- if(t.tagName==="IMG"){$("ovi").src=t.src;$("ov").style.display="flex";return}
- var id=Number(t.dataset.id);if(t.className==="del"){pend=id;$("dlg").style.display="flex"}if(t.className==="edt"){startEdit(id)}};
-$("no").onclick=function(){pend=null;$("dlg").style.display="none"};
-$("yes").onclick=function(){var id=pend;pend=null;$("dlg").style.display="none";if(id!==null)del(id).then(render)};
-$("canc").onclick=function(){stopEdit()};
-function stopEdit(){edit=null;imgs=["",""];$("eur").value="";$("km").value="";$("lt").value="";$("dt").value=new Date().toISOString().slice(0,10);[1,2].forEach(function(n){var o=$("b"+n).querySelector("img");if(o)o.remove();$("f"+n).value=""});$("ttl").textContent="Nuovo pieno";$("save").textContent="Salva rifornimento";$("canc").style.display="none"}
-function startEdit(id){all().then(function(a){var x=a.filter(function(y){return y.id===id})[0];if(!x)return;stopEdit();edit=x;fuel=x.fuel||"benzina";mark($("seg"),"data-f",fuel);$("eur").value=x.eur;$("km").value=x.km;$("lt").value=x.lt||"";$("dt").value=x.dt;[[1,x.p1],[2,x.p2]].forEach(function(q){if(q[1]){var im=document.createElement("img");im.src=q[1];$("b"+q[0]).appendChild(im)}});$("ttl").textContent="Modifica rifornimento";$("save").textContent="Salva modifiche";$("canc").style.display="block";window.scrollTo({top:0,behavior:"smooth"})})}
-$("ov").onclick=function(){$("ov").style.display="none"};
-open_().then(function(d){dbh=d;render()});
-</script>
-</body>
-</html>
+// Chi aveva usato la versione dal browser può portare i dati nell'app; gli altri vanno subito alla pagina
+(function(){var via=function(){location.replace('../app/rifornimenti/')},r;
+try{r=indexedDB.open('rifornimenti',1)}catch(e){return via()}
+r.onerror=via;r.onupgradeneeded=function(){r.result.createObjectStore('e',{keyPath:'id'})};
+r.onsuccess=function(){var q=r.result.transaction('e').objectStore('e').getAll();q.onerror=via;q.onsuccess=function(){
+ var via2=[];try{via2=JSON.parse(localStorage.getItem('gone')||'[]')}catch(e){}
+ var a=q.result.filter(function(x){return via2.indexOf(x.id)<0});if(!a.length)return via();
+ document.getElementById('n').textContent=a.length===1?'In questo browser hai 1 rifornimento salvato.':'In questo browser hai '+a.length+' rifornimenti salvati.';document.getElementById('d').style.display='block';
+ document.getElementById('s').onclick=function(){var ph={},f=function(x,k){var s=x[k];if(!s||s.indexOf(',')<0)return null;var i='w'+x.id+k;ph[i]=s.split(',')[1];return i};
+  var e=a.map(function(x){return{id:'w'+x.id,vehicleId:'web',date:x.dt,fuel:x.fuel==='gpl'?'gpl':'benzina',amount:x.eur,qty:x.lt||null,price:x.lt?Math.round(x.eur/x.lt*1000)/1000:null,odo:x.km,full:true,station:'',note:'',photoReceipt:f(x,'p1'),photoOdo:f(x,'p2'),created:x.id}});
+  var l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify({app:'rifornimenti',version:1,data:{version:1,vehicles:[{id:'web',name:'La mia auto',plate:'',fuels:['benzina','gpl']}],entries:e,current:'web'},photos:ph})],{type:'application/json'}));l.download='rifornimenti-dal-browser.json';l.click()}}}})();
+</script></body></html>

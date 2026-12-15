@@ -14,7 +14,7 @@ Undici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC 
 ## Ogni giorno
 
 - [Buste paga](https://antonioferrara01.github.io/scanner/app/buste-paga/): Mette in ordine i PDF dei cedolini per mese e anno e li copia su Google Drive.
-- [Rifornimenti](https://antonioferrara01.github.io/scanner/app/rifornimenti/): A ogni pieno segni spesa e chilometri: ti dice quanto consumi e quanto costano 100 km.
+- [Rifornimenti](https://antonioferrara01.github.io/scanner/app/rifornimenti/): A ogni pieno segni spesa e chilometri: ti dice quanto spendi al mese e quanto ti costa ogni chilometro.
 - [Badge](https://antonioferrara01.github.io/scanner/app/badge/): Il QR del cartellino di lavoro sempre pronto sul telefono e sull'orologio.
 
 ## Telefono e PC

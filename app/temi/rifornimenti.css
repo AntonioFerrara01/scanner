@@ -1,6 +1,9 @@
-/* grigio caldo e verde acqua, schede dello storico */
-:root{color-scheme:dark;--bg:#161615;--panel:#222221;--panel2:#222221;--barbg:#161615;--ink:#f1f0ec;--mu:#aeada6;--line:#363633;--ac:#2dd4bf;--acink:#06201d;--bf:system-ui,-apple-system,"Segoe UI",sans-serif;--r:14px;--rb:10px;--rn:99px}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tabs a{justify-content:center;text-align:center;padding:0 6px}
-.tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
-.feat>div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
-.feat h3{display:inline-block;background:var(--ac);color:var(--acink);border-radius:99px;padding:3px 12px;font-size:15px;margin-bottom:8px}
+/* chiara, testata blu notte e verde petrolio, etichette colorate dei carburanti: come l'app */
+:root{color-scheme:light;--bg:#f2f4f6;--panel:#ffffff;--panel2:#ffffff;--barbg:#12202b;--ink:#15202a;--mu:#55616d;--line:#dde3e8;--ac:#0f7b6c;--acink:#ffffff;--bf:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;--r:14px;--rb:12px}
+.bar{border:0}.bar b{color:#fff}.bar a{background:#ffffff1a;border-color:#ffffff40;color:#fff}.bar a:hover{border-color:#7fe0d2}
+.sheet{border:0;box-shadow:0 1px 3px #15202a1a}.shot{box-shadow:0 12px 36px #15202a26}
+.tabs a:first-child{background:var(--ac);color:#fff;border-color:var(--ac)}
+.feat>div{--c:#a85c00;background:var(--bg);border-radius:14px;padding:16px 18px}
+.feat>div:nth-child(6n+2){--c:#4f5b66}.feat>div:nth-child(6n+3){--c:#1f6fa8}.feat>div:nth-child(6n+4){--c:#217a50}.feat>div:nth-child(6n+5){--c:#6d45cc}.feat>div:nth-child(6n){--c:#0b7279}
+.feat h3{display:inline-block;background:var(--c);color:#fff;border-radius:20px;padding:4px 13px;font-size:15px;margin-bottom:8px}
+@media(max-width:700px){:root{--bk:#fff}html body .bar{background:#12202b}html .feat>div{background:#fff;box-shadow:0 1px 3px #15202a14}html .feat h3{font-size:15px}html body .np a{background:#fff}html body .st,html body dl{background:#fff;border-radius:14px;padding:6px 16px;box-shadow:0 1px 3px #15202a14}}

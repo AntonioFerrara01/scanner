@@ -4,7 +4,7 @@ Programma per Windows che scarica gli ultimi iOS degli iPhone scelti, li importa
 
 **Pagina e download:** https://antonioferrara01.github.io/scanner/firmware-iphone/
 
-- Versione: 1.3 (Windows 10/11 a 64 bit)
-- SHA-256 di `FirmwareiPhone.exe`: `002fbae8f5a210bc43f1161a646ea43bbcf42b2d06744220fc17a7e8d0c25a0a`
+- Versione: 1.4 (Windows 10/11 a 64 bit)
+- SHA-256 di `FirmwareiPhone.exe`: `0b9cff695158d3bc6e9bd32869bc5abfe5f39ea06d54b265e63763804c95560d`
 
 Progetto indipendente, non collegato ad Apple né a 3uTools.

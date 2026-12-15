@@ -6,4 +6,5 @@
 .feat>div{--c:#a85c00;background:var(--bg);border-radius:14px;padding:16px 18px}
 .feat>div:nth-child(6n+2){--c:#4f5b66}.feat>div:nth-child(6n+3){--c:#1f6fa8}.feat>div:nth-child(6n+4){--c:#217a50}.feat>div:nth-child(6n+5){--c:#6d45cc}.feat>div:nth-child(6n){--c:#0b7279}
 .feat h3{display:inline-block;background:var(--c);color:#fff;border-radius:20px;padding:4px 13px;font-size:15px;margin-bottom:8px}
-@media(max-width:700px){:root{--bk:#fff}html body .bar{background:#12202b}html .feat>div{background:#fff;box-shadow:0 1px 3px #15202a14}html .feat h3{font-size:15px}html body .np a{background:#fff}html body .st,html body dl{background:#fff;border-radius:14px;padding:6px 16px;box-shadow:0 1px 3px #15202a14}}
+@media(max-width:700px){:root{--bk:#fff}html body .bar{background:#12202b}html .feat>div{background:#fff;box-shadow:0 1px 3px #15202a14}html .feat h3{font-size:15px}html body .np a{background:#fff}html body .st,html body dl,html body .nov>div{background:#fff;border-radius:14px;padding:6px 16px;box-shadow:0 1px 3px #15202a14}}
+@media(max-width:700px){html body .nov>div{padding:16px}}

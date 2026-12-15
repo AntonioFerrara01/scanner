@@ -7,7 +7,7 @@ if(T.length){H.classList.add('schede');apri(location.hash.slice(1))||apri(T[0].h
  const su=()=>{const t=$('.tabs'),y=$('.sheet.on').getBoundingClientRect().top-124;if(y<0)scrollTo({top:scrollY+y,behavior:'instant'})};
  T.forEach(a=>a.addEventListener('click',e=>{if(!mq.matches)return;e.preventDefault();apri(a.hash.slice(1));history.replaceState(null,'',a.hash);su()}));
  addEventListener('hashchange',()=>apri(location.hash.slice(1)))}
-A('img.shot').forEach(i=>{const b=d.createElement('button'),k=i.height>i.width?'alta':'larga';b.type='button';i.before(b);b.append(i);
+A('img.shot').forEach(i=>{const b=d.createElement('button'),k=+i.getAttribute('height')>+i.getAttribute('width')?'alta':'larga';b.type='button';i.before(b);b.append(i);
  const agg=()=>{b.className=mq.matches?'apri '+k:'';b.disabled=!mq.matches;b.style.cssText=mq.matches?'':'all:unset;display:block;width:100%'};agg();mq.addEventListener('change',agg);
  b.addEventListener('click',()=>{const g=d.createElement('dialog'),m=i.cloneNode(),c=d.createElement('button');g.className='grande '+k;m.className='';m.removeAttribute('loading');c.textContent='Chiudi';c.type='button';g.append(m,c);d.body.append(g);
   c.onclick=()=>g.close();g.onclose=()=>{g.remove();b.focus({preventScroll:true})};g.showModal()})});

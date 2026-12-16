@@ -1,0 +1,5 @@
+/* grafite e arancione, come il programma */
+:root{color-scheme:dark;--bg:#16181b;--panel:#212428;--panel2:#2b2f34;--barbg:#212428;--ink:#f0f1f3;--mu:#b3b9c1;--line:#484d54;--ac:#f97316;--acink:#1b1510;--r:8px;--rb:4px;--rn:4px}
+a{color:#ff9d57}
+.tabs a:first-child{border-color:var(--ac)}
+.feat{gap:0 40px}.feat>div{border-top:1px solid var(--line);padding:18px 0}

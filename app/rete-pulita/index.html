@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rete Pulita: svuota le cache di rete e ripara internet su Windows</title>
+<meta name="description" content="Svuota le cache di rete di Windows, trova gli errori di collegamento e confronta i DNS. Un pulsante, meno di un minuto.">
+<meta property="og:title" content="Rete Pulita: svuota le cache di rete e ripara internet su Windows">
+<meta property="og:description" content="Svuota le cache di rete di Windows, trova gli errori di collegamento e confronta i DNS. Un pulsante, meno di un minuto.">
+<meta property="og:image" content="https://antonioferrara01.github.io/scanner/app/img/rete-pulita.webp">
+<link rel="canonical" href="https://antonioferrara01.github.io/scanner/app/rete-pulita/">
+<link rel="icon" href="../img/icona-rete-pulita.svg">
+<link rel="stylesheet" href="../stile.css">
+<link rel="stylesheet" href="../temi/rete-pulita.css">
+<link rel="stylesheet" href="../mobile.css">
+<meta name="theme-color" content="#100d18">
+<script src="../mobile.js" defer></script>
+</head>
+<body>
+<header class="bar"><div class="w"><img src="../img/icona-rete-pulita.svg" width="36" height="36" alt=""><b>Rete Pulita</b><a href="../#rete-pulita">Tutte le app</a></div></header>
+<main class="w">
+<div class="hero"><div class="tx"><img class="ic" src="../img/icona-rete-pulita.svg" width="72" height="72" alt=""><h1>Rete Pulita</h1><p>I siti non si aprono o internet va a scatti? Premi un pulsante: svuota le cache di rete di Windows, rinnova l'indirizzo e ti dice se il problema è il PC, il wifi o la linea.</p><div class="cta"><button class="btn manda" type="button">Manda il link al PC</button><a class="btn" href="../download/RetePulita.exe" download>Scarica per Windows</a><small>Versione 1.1, 215 KB, gratis. Non si installa: lo apri e basta. Serve Windows 10 o 11.</small></div></div><figure><img class="shot" src="../img/rete-pulita.webp" width="1640" height="1220" alt="Rete Pulita: risposta del router e di internet, pacchetti persi e DNS in alto, sotto i tre pulsanti e l'elenco delle operazioni riuscite"><figcaption>Valori di esempio: sotto ogni misura c'è quella di prima della pulizia.</figcaption></figure></div>
+<nav class="tabs" aria-label="In questa pagina"><a href="#cosa-fa">Cosa fa</a><a href="#come-si-usa">Come si usa</a><a href="#da-sapere">Da sapere</a></nav>
+<section class="sheet" id="cosa-fa"><h2>Cosa fa</h2>
+<div class="feat">
+<div><h3>Svuota le cache di rete</h3><p>DNS, ARP, percorsi e nomi NetBIOS: sono gli appunti che Windows tiene sulla rete e che, se vecchi, impediscono ai siti di aprirsi.</p></div>
+<div><h3>Trova dove sta il problema</h3><p>Misura la risposta del router e di internet e i pacchetti persi. Se il wifi è debole o la linea è satura, te lo scrive.</p></div>
+<div><h3>Confronta prima e dopo</h3><p>Ripete le misure a pulizia finita. Se non è cambiato nulla te lo dice, senza promettere velocità che non c'è.</p></div>
+<div><h3>Trova il DNS più veloce</h3><p>Confronta il tuo DNS con Cloudflare, Google e Quad9. Lo cambia solo se confermi e, se quello nuovo non funziona, rimette il vecchio.</p></div>
+<div><h3>Toglie i proxy morti</h3><p>Se Windows passa da un proxy che non risponde più, te lo segnala e ti chiede se disattivarlo.</p></div>
+<div><h3>Riparazione completa</h3><p>Per i casi difficili ripristina Winsock e TCP/IP. Prima ti avvisa di cosa cambia e annota le impostazioni attuali.</p></div>
+</div></section>
+<section class="sheet" id="come-si-usa"><h2>Come si usa</h2>
+<ol class="st">
+<li><div><h3>Apri il programma</h3><p>Windows chiede i permessi di amministratore: servono per i comandi di rete. Il primo controllo parte da solo e non modifica nulla.</p></div></li>
+<li><div><h3>Premi «Pulisci e ottimizza»</h3><p>La connessione può cadere per qualche secondo: meglio non farlo durante una chiamata o un download.</p></div></li>
+<li><div><h3>Se i siti sono lenti ad aprirsi</h3><p>Premi «Trova il DNS più veloce». Per tornare indietro c'è «Ripristina i DNS di prima».</p></div></li>
+<li><div><h3>Se internet continua a non andare</h3><p>Usa «Riparazione completa» e riavvia il PC quando te lo chiede.</p></div></li>
+</ol></section>
+<section class="sheet" id="da-sapere"><h2>Da sapere</h2>
+<dl>
+<dt>Non aumenta i Mega</dt><dd>Risolve errori e rallentamenti che dipendono da Windows. La velocità massima resta quella della tua linea.</dd>
+<dt>Dove funziona</dt><dd>Windows 10 e 11, con wifi o cavo.</dd>
+<dt>Indirizzo IP fisso</dt><dd>Viene lasciato com'è: se ne hai uno, la riparazione completa non azzera il TCP/IP per non fartelo perdere.</dd>
+<dt>DNS e VPN</dt><dd>Dopo la riparazione completa i DNS messi a mano possono tornare automatici e una VPN potrebbe dover essere reinstallata. Le password del wifi restano salvate.</dd>
+<dt>PC aziendale o filtri del router</dt><dd>Non cambiare il DNS: potresti perdere l'accesso ai siti interni o saltare i filtri per i bambini.</dd>
+<dt>Cosa invia</dt><dd>Solo le prove di collegamento: ping a Cloudflare o Google e richieste DNS per siti molto noti. Il rapporto resta sul PC finché non lo copi tu.</dd>
+<dt>«PC protetto da Windows»</dt><dd>L'avviso può comparire perché il programma non ha una firma digitale a pagamento. Se l'hai scaricato da qui, premi «Ulteriori informazioni» e poi «Esegui comunque».</dd>
+<dt>Controllo del file</dt><dd>SHA-256 della versione 1.1: <code>3d3ca0b258dbf06fa478261a450650b86d37fc6cf21772c1f785d52b548ffaf7</code></dd>
+</dl></section>
+<nav class="np" aria-label="Altre app"><a href="../iso-leggera/"><img src="../img/icona-iso-leggera.svg" width="40" height="40" alt="">Precedente: ISO Leggera</a><a href="../preventivi/"><img src="../img/icona-preventivi.png" width="40" height="40" alt="">Successiva: Preventivi</a></nav>
+</main>
+<footer><div class="w"><p>Progetti indipendenti di Antonio Ferrara. I marchi citati appartengono ai rispettivi proprietari.</p></div></footer>
+</body>
+</html>

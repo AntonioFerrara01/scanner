@@ -51,8 +51,10 @@ const A=[...document.querySelectorAll('.app')],dock=document.querySelector('.doc
 const y=s=>{let t=main.offsetTop;for(const a of A){if(a===s)break;t+=a.offsetHeight+parseFloat(getComputedStyle(a).marginTop)}return t};
 const go=(id,smooth)=>{const s=document.getElementById(id);if(!s||!A.includes(s))return false;scrollTo({top:y(s),behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});return true};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&go(a.hash.slice(1),true)){e.preventDefault();history.replaceState(null,'',a.hash)}});
-const start=()=>{if(location.hash)go(location.hash.slice(1),false)};
-addEventListener('load',()=>{start();requestAnimationFrame(start)});addEventListener('hashchange',start);
+// All'apertura la pagina parte sempre dall'inizio, anche se il link ha #nome-app.
+const top0=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);scrollTo({top:0,behavior:'instant'})};
+if('scrollRestoration' in history)history.scrollRestoration='manual';top0();
+addEventListener('load',()=>{top0();requestAnimationFrame(top0)});addEventListener('hashchange',()=>go(location.hash.slice(1),false));
 let key=false;addEventListener('keydown',e=>{key=e.key==='Tab'});addEventListener('pointerdown',()=>{key=false});
 main.addEventListener('focusin',e=>{if(key)go(e.target.closest('.app').id,false)});
 const upd=()=>{const p=scrollY+innerHeight/2;let c=-1;A.forEach((a,i)=>{if(y(a)<=p)c=i});dock.classList.toggle('on',c>=0);L.forEach((a,i)=>i===c?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))};

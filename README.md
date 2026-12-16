@@ -1,12 +1,12 @@
 # Le app di Antonio Ferrara
 
-Quattordici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
+Tredici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
 
 **Pagina principale:** https://antonioferrara01.github.io/scanner/app/
 
 ## In laboratorio
 
-- [Registro IMEI](https://antonioferrara01.github.io/scanner/app/registro-imei/): Registra ogni IMEI che spari, anche mentre lavori in un altro programma, e ti mostra le giornate sul telefono.
+<!-- Nascosto per ora: - [Registro IMEI](https://antonioferrara01.github.io/scanner/app/registro-imei/): Registra ogni IMEI che spari, anche mentre lavori in un altro programma, e ti mostra le giornate sul telefono. -->
 - [Firmware iPhone](https://antonioferrara01.github.io/scanner/firmware-iphone/): Scarica l'ultimo iOS per gli iPhone che scegli, lo importa in 3uTools e lo copia sugli altri PC.
 - [Bomb Battery Tester](https://antonioferrara01.github.io/scanner/app/bomb-battery-tester/): Colleghi un telefono Android al PC e vedi quanto è consumata la batteria: salute, cicli e capacità.
 - [ISO Leggera](https://antonioferrara01.github.io/scanner/app/iso-leggera/): Prepara una ISO di Windows 11 o 10 già senza le app inutili: scegli un preset e installi un Windows pulito.

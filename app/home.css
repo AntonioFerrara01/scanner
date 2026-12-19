@@ -8,7 +8,7 @@ a{color:inherit}:focus-visible{outline:4px solid currentColor;outline-offset:4px
 .intro{min-height:100svh;display:grid;grid-template-rows:1fr auto;gap:36px;padding:clamp(24px,4vw,56px)}
 .intro h1{font-size:clamp(54px,11.2vw,176px);line-height:.86;letter-spacing:-.04em;font-weight:800;align-self:center}
 .intro p{font-size:clamp(20px,2vw,28px);max-width:34ch;margin-top:28px;letter-spacing:-.01em}
-.tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
 .tiles a{display:flex;flex-direction:column;justify-content:space-between;gap:14px;height:100%;min-height:104px;background:var(--c);color:var(--k);border-radius:18px;padding:14px;text-decoration:none;font-size:16px;font-weight:700;line-height:1.1;transition:transform .2s}
 .tiles a:hover{transform:translateY(-8px)}.tiles img{width:44px;height:44px;object-fit:contain;border-radius:11px}
 .app{background:var(--c);color:var(--k);min-height:100svh;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:clamp(24px,4vw,72px);padding:clamp(40px,5vw,72px) 0 96px clamp(24px,5vw,84px);border-radius:44px 44px 0 0;overflow:hidden}

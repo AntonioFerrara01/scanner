@@ -1,6 +1,6 @@
 # Le app di Antonio Ferrara
 
-Tredici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
+Quindici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
 
 **Pagina principale:** https://antonioferrara01.github.io/scanner/app/
 
@@ -8,6 +8,7 @@ Tredici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC
 
 <!-- Nascosto per ora: - [Registro IMEI](https://antonioferrara01.github.io/scanner/app/registro-imei/): Registra ogni IMEI che spari, anche mentre lavori in un altro programma, e ti mostra le giornate sul telefono. -->
 - [Firmware iPhone](https://antonioferrara01.github.io/scanner/firmware-iphone/): Scarica l'ultimo iOS per gli iPhone che scegli, lo importa in 3uTools e lo copia sugli altri PC.
+- [Attiva iPhone](https://antonioferrara01.github.io/scanner/app/attiva-iphone/): Attiva gli iPhone appena formattati, salta la configurazione iniziale, li collega al Wi-Fi e prova le fotocamere.
 - [Bomb Battery Tester](https://antonioferrara01.github.io/scanner/app/bomb-battery-tester/): Colleghi un telefono Android al PC e vedi quanto è consumata la batteria: salute, cicli e capacità.
 - [ISO Leggera](https://antonioferrara01.github.io/scanner/app/iso-leggera/): Prepara una ISO di Windows 11 o 10 già senza le app inutili: scegli un preset e installi un Windows pulito.
 - [Rete Pulita](https://antonioferrara01.github.io/scanner/app/rete-pulita/): Svuota le cache di rete, trova gli errori di collegamento e ti dice se il problema è il PC, il wifi o la linea.
@@ -26,3 +27,4 @@ Tredici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC
 - [Salute Batteria](https://antonioferrara01.github.io/scanner/app/salute-batteria/): Ti dice quanta capacità ha ancora la batteria del tuo telefono, misurandola mentre ricarica.
 - [EQ Cuffie](https://antonioferrara01.github.io/scanner/app/eq-cuffie/): Un equalizzatore che ricorda il suono giusto per ogni cuffia e lo applica quando la colleghi.
 - [Scudo DNS](https://antonioferrara01.github.io/scanner/app/scudo-dns/): Cifra le richieste DNS del telefono, così wifi e operatore non leggono quali siti cerchi.
+- [Cloni a Colori](https://antonioferrara01.github.io/scanner/app/cloni-a-colori/): Crea più copie della stessa app sul telefono, ognuna con un'icona di colore diverso.

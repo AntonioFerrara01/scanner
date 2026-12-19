@@ -1,0 +1,8 @@
+/* grigio chiarissimo e blu, come l'app; ogni riquadro ha un clone di colore diverso */
+:root{color-scheme:light;--bg:#f3f5f9;--panel:#fff;--panel2:#fff;--barbg:#f3f5f9;--ink:#141a26;--mu:#586377;--line:#dde2eb;--ac:#1f5fe0;--acink:#fff;--r:18px;--rb:14px}
+.tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+.feat>div{background:var(--bg);border-radius:14px;padding:18px 18px 18px 80px;position:relative}
+.feat>div::before,.feat>div::after{content:"";position:absolute;width:28px;height:28px;border-radius:8px}
+.feat>div::before{left:18px;top:20px;background:#25d366}
+.feat>div::after{left:28px;top:30px;background:var(--k,#2d7aeb);box-shadow:0 0 0 3px var(--bg)}
+.feat>div:nth-child(2){--k:#eb812f}.feat>div:nth-child(3){--k:#932feb}.feat>div:nth-child(4){--k:#eb352f}.feat>div:nth-child(5){--k:#1ea7cf}.feat>div:nth-child(6){--k:#eb2f94}

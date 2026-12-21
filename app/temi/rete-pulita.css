@@ -4,3 +4,5 @@ a{color:#b794ff}.sheet h2{border-bottom:3px solid #5ede96;padding-bottom:12px;wi
 .tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}:focus-visible{outline-color:#5ede96}
 .feat>div{background:#100d18;border:1px solid var(--line);border-radius:8px;padding:18px 20px}
 .feat h3::before{content:"✓";color:#5ede96;margin-right:10px}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#c3a8ff;--fi:#2a1560}

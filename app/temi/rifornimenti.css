@@ -8,3 +8,5 @@
 .feat h3{display:inline-block;background:var(--c);color:#fff;border-radius:20px;padding:4px 13px;font-size:15px;margin-bottom:8px}
 @media(max-width:700px){:root{--bk:#fff}html body .bar{background:#12202b}html .feat>div{background:#fff;box-shadow:0 1px 3px #15202a14}html .feat h3{font-size:15px}html body .np a{background:#fff}html body .st,html body dl,html body .nov>div{background:#fff;border-radius:14px;padding:6px 16px;box-shadow:0 1px 3px #15202a14}}
 @media(max-width:700px){html body .nov>div{padding:16px}}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#7fd6c8;--fi:#0c2f33}

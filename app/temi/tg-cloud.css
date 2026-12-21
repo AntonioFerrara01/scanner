@@ -7,3 +7,6 @@
 .feat>div::before{content:attr(data-t);position:absolute;left:12px;top:13px;width:46px;height:46px;border-radius:11px;display:grid;place-items:center;background:var(--c);color:#fff;font-size:13px;font-weight:700}
 .feat>div:nth-child(2){--c:#1f7fd6}.feat>div:nth-child(3){--c:#a86e00}.feat>div:nth-child(4){--c:#2b7a4b}.feat>div:nth-child(5){--c:#8e44ad}.feat>div:nth-child(6){--c:#c0392b}.feat h3{margin:0}
 .btn{background:linear-gradient(135deg,#1c82c8,#1a6cba)}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#9edcfb;--fi:#06304a}
+html .tabs{border-radius:99px}

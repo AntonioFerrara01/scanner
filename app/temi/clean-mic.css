@@ -3,3 +3,5 @@
 body{background:radial-gradient(1000px 520px at 0 0,#0a2f5c99,transparent),radial-gradient(1000px 520px at 100% 0,#3f0f6b99,transparent),var(--bg);background-repeat:no-repeat}
 .btn,.tabs a:first-child,.st li::before{background:linear-gradient(90deg,#19c8ff,#a86bff)}.tabs a:first-child{color:var(--acink);border-color:transparent}
 .feat>div{background:linear-gradient(var(--panel2),var(--panel2)) padding-box,linear-gradient(90deg,#19c8ff88,#a63bff88) border-box;border:1px solid transparent;border-radius:14px;padding:18px 20px}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#b9b8ff;--fi:#1c1a5a}

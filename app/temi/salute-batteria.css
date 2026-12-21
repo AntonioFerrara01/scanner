@@ -4,3 +4,5 @@
 .feat>div{background:var(--bg);border-radius:14px;padding:18px 18px 18px 74px;position:relative}
 .feat>div::before{content:"";position:absolute;left:20px;top:22px;width:24px;height:36px;border:3px solid #2ee59d;border-radius:6px;background:linear-gradient(#2ee59d,#2ee59d) 50% 100%/12px var(--h,60%) no-repeat content-box;padding:3px}
 .feat>div::after{content:"";position:absolute;left:27px;top:17px;width:10px;height:4px;border-radius:2px 2px 0 0;background:#2ee59d}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#c9ef8a;--fi:#1f3305}

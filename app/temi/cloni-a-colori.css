@@ -6,3 +6,5 @@
 .feat>div::before{left:18px;top:20px;background:#25d366}
 .feat>div::after{left:28px;top:30px;background:var(--k,#2d7aeb);box-shadow:0 0 0 3px var(--bg)}
 .feat>div:nth-child(2){--k:#eb812f}.feat>div:nth-child(3){--k:#932feb}.feat>div:nth-child(4){--k:#eb352f}.feat>div:nth-child(5){--k:#1ea7cf}.feat>div:nth-child(6){--k:#eb2f94}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#a8cbff;--fi:#12305f}

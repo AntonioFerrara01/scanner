@@ -3,3 +3,6 @@
 a{color:#ff9d57}
 .tabs a:first-child{border-color:var(--ac)}
 .feat{gap:0 40px}.feat>div{border-top:1px solid var(--line);padding:18px 0}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#ffad66;--fi:#3b1c05}
+html body .feat{gap:12px}html body .feat>div{border:0;background:var(--panel2);padding:18px 20px}

@@ -1,0 +1,34 @@
+/* Stile della pagina principale sopra i temi delle app: fascia colorata con onda, personaggio, forme tonde.
+   Ogni tema imposta --fa (fascia) e --fi (testo sulla fascia); i colori sotto la fascia restano quelli dell'app. */
+@font-face{font-family:Fredoka;font-weight:300 700;font-display:swap;src:url(font/fredoka.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:200 1000;font-display:swap;src:url(font/nunito.woff2) format("woff2")}
+html:root{--r:30px;--rb:99px;--rn:50%;--bf:Nunito,"Segoe UI",system-ui,sans-serif;--tf:Fredoka,"Segoe UI",system-ui,sans-serif}
+html body{font-family:var(--bf);font-weight:600}
+html h1,html h2,html h3{font-family:var(--hf,var(--tf));font-weight:600}
+html h3{font-family:var(--tf);font-size:19px}html .btn,html .tabs a,html .bar b,html .bar a,html .np a,html .st li::before,html dt{font-family:var(--tf);font-weight:600}
+html h1{letter-spacing:-.015em;line-height:1}
+html body .bar{background:var(--fa);border:0;border-image:none}html body .bar b{color:var(--fi)}
+html .bar a{background:#fff;color:var(--fi);border:0;padding:0 20px;font-size:16px}html .bar a:hover{background:var(--fi);color:#fff}
+html .hero{position:relative;isolation:isolate}
+html .hero::before{content:"";position:absolute;z-index:-1;top:-1px;bottom:var(--giu,150px);left:50%;width:100vw;transform:translateX(-50%);background:var(--fa);
+ --o:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 40' preserveAspectRatio='none'%3E%3Cpath d='M0 0H390V24q-98 22-195 6T0 32z'/%3E%3C/svg%3E");
+ -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 69px) no-repeat,var(--o) bottom/100% 70px no-repeat;mask:linear-gradient(#000 0 0) top/100% calc(100% - 69px) no-repeat,var(--o) bottom/100% 70px no-repeat}
+html .hero h1,html .hero .tx>p,html .hero .cta small,html .hero .cta small a{color:var(--fi)}
+html .hero .btn{background:var(--fi);color:#fff;box-shadow:none}
+html .hero figure{position:relative}
+html.touch .hero .manda+.btn{color:var(--fi);border:2px solid var(--fi)}
+.amico{position:absolute;right:28px;bottom:calc(100% - 3px);width:190px;height:auto}
+html .hero.side .amico{width:130px;right:26px}html .hero.side figure{margin-top:92px}
+html .shot{border-radius:26px;border:0;box-shadow:0 0 0 5px color-mix(in srgb,var(--fi) 88%,transparent)}
+html .sheet{border-radius:32px}html .feat>div{border-radius:22px}html .np a{border-radius:22px}
+@media(max-width:700px){
+ html .bar a{background:none;color:var(--fi);font-size:0;padding:0}html .bar a:hover{background:none;color:var(--fi)}html .bar{--bk:var(--fi)}
+ html h1{font-size:40px}html .hero{padding-top:12px}html .hero::before{-webkit-mask-size:100% calc(100% - 39px),100% 40px;mask-size:100% calc(100% - 39px),100% 40px}
+ html .hero figure,html .hero.side figure{margin-top:92px}
+ html .amico,html .hero.side .amico{width:112px;right:22px}
+ html .hero .btn{border-radius:99px}html .apri{border-radius:26px;box-shadow:0 0 0 4px var(--fi)}html .apri .shot{box-shadow:none}
+ html .apri.alta{background:color-mix(in srgb,var(--fi) 12%,var(--fa))}html .apri.alta .shot{margin-top:18px}
+ html .tabs{top:56px;gap:6px;padding:10px 12px;border:0}html .tabs a,html .tabs a:first-child{min-height:46px;border-radius:99px;border:0;padding:0 10px;color:var(--tx,var(--ink))}
+ html .tabs a[aria-current]{background:var(--fa);color:var(--fi)}
+ html .feat>div,html .np a{border-radius:22px}
+}

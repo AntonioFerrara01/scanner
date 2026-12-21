@@ -4,3 +4,5 @@
 .tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
 .feat>div{--c:#ffb347;background:#060d1a;border:1.5px solid var(--c);border-radius:18px;padding:18px 20px}
 .feat>div:nth-child(6n+2){--c:#00d4aa}.feat>div:nth-child(6n+3){--c:#00e5ff}.feat>div:nth-child(6n+4){--c:#a259ff}.feat>div:nth-child(6n+5){--c:#ff2d8f}.feat>div:nth-child(6n){--c:#00ffaa}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#86f5c9;--fi:#05302a}

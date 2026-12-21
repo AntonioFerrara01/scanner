@@ -12,3 +12,9 @@ h1{text-transform:uppercase;letter-spacing:.03em;font-weight:800}h2{text-transfo
 .sheet::before,.sheet::after{content:"";position:absolute;width:26px;height:26px;pointer-events:none}
 .sheet::before{left:-1px;top:-1px;border-left:3px solid #ff2e97;border-top:3px solid #ff2e97}.sheet::after{right:-1px;bottom:-1px;border-right:3px solid #ff2e97;border-bottom:3px solid #ff2e97}
 .feat{gap:0 40px}.feat>div{border-bottom:1px dashed var(--line);padding:16px 0}.feat h3{color:var(--ac)}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#74e7fb;--fi:#10143a}
+html body h1{letter-spacing:.01em}html body .feat>div{border-radius:0}html body .hero::before{background:linear-gradient(#10143a14 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#10143a14 1px,transparent 1px) 0 0/40px 40px,var(--fa)}
+.sheet::before{border-top-left-radius:32px;width:44px;height:44px}.sheet::after{border-bottom-right-radius:32px;width:44px;height:44px}
+html .tabs{gap:8px;border:0}html .tabs a{border-radius:99px;border:0;background:var(--panel2);font-size:16px}html .tabs a:first-child{background:var(--ac);color:var(--acink)}
+@media(max-width:700px){html body h1{font-size:33px}html .tabs a:first-child{background:var(--panel2)}}

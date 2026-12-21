@@ -1,3 +1,5 @@
 /* grafite e verde acqua, come il programma */
 :root{color-scheme:dark;--bg:#11181d;--panel:#1a242b;--panel2:#22303a;--barbg:#1a242b;--ink:#e8eef1;--mu:#9dacb6;--line:#2d3a43;--ac:#4cc7b2;--acink:#08201b;--r:10px;--rb:8px;--rn:8px}
 .tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#8fdfd0;--fi:#08302a}

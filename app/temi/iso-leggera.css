@@ -5,3 +5,5 @@
 .feat>div{--c:#a86bff;background:#130f21;border:1.5px solid var(--c);border-radius:16px;padding:18px 20px}
 .feat>div:nth-child(6n+2){--c:#ff8ab4}.feat>div:nth-child(6n+3){--c:#6be0c0}.feat>div:nth-child(6n+4){--c:#ffc46b}.feat>div:nth-child(6n+5){--c:#7fb0ff}.feat>div:nth-child(6n){--c:#c0a5ff}
 .hero .tx>p strong{color:var(--ink)}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#e2bdff;--fi:#3a1266}

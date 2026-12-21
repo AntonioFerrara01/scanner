@@ -3,3 +3,5 @@
 .sheet{border:0}.tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
 .feat>div{background:var(--bg);border-radius:14px;padding:18px 18px 18px 84px;position:relative}
 .feat>div::before{content:"";position:absolute;left:18px;top:20px;width:48px;height:28px;border-radius:99px;background:radial-gradient(circle at 34px 14px,#0e1116 10px,transparent 10.6px),var(--ac)}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#7fe6b1;--fi:#0b2f20}

@@ -1,6 +1,6 @@
 # Le app di Antonio Ferrara
 
-Quindici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
+Sedici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC e smartphone.
 
 **Pagina principale:** https://antonioferrara01.github.io/scanner/app/
 
@@ -28,3 +28,4 @@ Quindici app per riparare telefoni, tenere in ordine le proprie cose e gestire P
 - [EQ Cuffie](https://antonioferrara01.github.io/scanner/app/eq-cuffie/): Un equalizzatore che ricorda il suono giusto per ogni cuffia e lo applica quando la colleghi.
 - [Scudo DNS](https://antonioferrara01.github.io/scanner/app/scudo-dns/): Cifra le richieste DNS del telefono, così wifi e operatore non leggono quali siti cerchi.
 - [Cloni a Colori](https://antonioferrara01.github.io/scanner/app/cloni-a-colori/): Crea più copie della stessa app sul telefono, ognuna con un'icona di colore diverso.
+- [Clean Mic](https://antonioferrara01.github.io/scanner/app/clean-mic/): Toglie i rumori di fondo dal microfono e sistema la voce da solo, in tutti i programmi di Windows.

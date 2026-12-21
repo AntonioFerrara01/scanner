@@ -1,0 +1,5 @@
+/* nero, azzurro e viola neon, come il programma */
+:root{color-scheme:dark;--bg:#07080f;--panel:#10121f;--panel2:#181b2d;--barbg:#0b0d18;--ink:#eef0fb;--mu:#a3a9c8;--line:#262a42;--ac:#19c8ff;--acink:#05060c;--r:16px;--rb:12px}
+body{background:radial-gradient(1000px 520px at 0 0,#0a2f5c99,transparent),radial-gradient(1000px 520px at 100% 0,#3f0f6b99,transparent),var(--bg);background-repeat:no-repeat}
+.btn,.tabs a:first-child,.st li::before{background:linear-gradient(90deg,#19c8ff,#a86bff)}.tabs a:first-child{color:var(--acink);border-color:transparent}
+.feat>div{background:linear-gradient(var(--panel2),var(--panel2)) padding-box,linear-gradient(90deg,#19c8ff88,#a63bff88) border-box;border:1px solid transparent;border-radius:14px;padding:18px 20px}

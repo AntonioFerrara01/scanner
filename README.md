@@ -12,7 +12,7 @@ Sedici app per riparare telefoni, tenere in ordine le proprie cose e gestire PC 
 - [Bomb Battery Tester](https://antonioferrara01.github.io/scanner/app/bomb-battery-tester/): Colleghi un telefono Android al PC e vedi quanto è consumata la batteria: salute, cicli e capacità.
 - [ISO Leggera](https://antonioferrara01.github.io/scanner/app/iso-leggera/): Prepara una ISO di Windows 11 o 10 già senza le app inutili: scegli un preset e installi un Windows pulito.
 - [Rete Pulita](https://antonioferrara01.github.io/scanner/app/rete-pulita/): Svuota le cache di rete, trova gli errori di collegamento e ti dice se il problema è il PC, il wifi o la linea.
-- [Hotspot Libero](https://antonioferrara01.github.io/scanner/app/hotspot-libero/): Porta l'hotspot di Windows oltre gli 8 dispositivi, ti mostra chi è collegato e disconnette chi non vuoi.
+- [Hotspot Libero](https://antonioferrara01.github.io/scanner/app/hotspot-libero/): Porta l'hotspot di Windows oltre gli 8 dispositivi, ti mostra chi è collegato, fa entrare solo chi approvi e si accende negli orari che scegli.
 - [Preventivi](https://antonioferrara01.github.io/scanner/app/preventivi/): Calcola quanto costa una riparazione e crea il PDF da dare al cliente.
 
 ## Ogni giorno

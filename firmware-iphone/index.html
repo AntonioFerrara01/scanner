@@ -67,7 +67,7 @@ html .sheet{border-radius:0}html .btn{border-radius:99px}html ol li::before{bord
     <div>
       <h1>Firmware iPhone</h1>
       <p>Spunti gli iPhone, il programma scarica l'ultimo iOS di ognuno e lo importa in 3uTools. Lo importi anche dagli altri PC della rete.</p>
-      <div class="cta"><button class="btn manda" type="button">Manda il link al PC</button><a class="btn" href="FirmwareiPhone.exe" download>Scarica per Windows</a><small>Versione 1.8, 7,3 MB, gratis. Oppure <a href="FirmwareiPhone.zip" download>scarica lo ZIP</a> (3 MB).</small></div>
+      <div class="cta"><button class="btn manda" type="button">Manda il link al PC</button><a class="btn" href="FirmwareiPhone.exe" download>Scarica per Windows</a><small>Versione 1.9, 7,3 MB, gratis. Oppure <a href="FirmwareiPhone.zip" download>scarica lo ZIP</a> (3 MB).</small></div>
     </div>
   </div>
   <figure><svg class="amico" aria-hidden="true" viewBox="0 0 130 100"><path d="M42 20L38 0l14 8L65-3l13 11 14-8-4 20z" fill="#ffc72e" transform="translate(0 4)"/><rect x="30" y="22" width="70" height="92" rx="16" fill="#10283c"/><rect x="37" y="29" width="56" height="84" rx="10" fill="#e6f5ff"/><rect x="54" y="33" width="22" height="6" rx="3" fill="#10283c"/><g transform="translate(65 59) scale(1)"><circle cx="-13" r="4.2" fill="#2b1230"/><circle cx="13" r="4.2" fill="#2b1230"/><circle cx="-11.6" cy="-1.5" r="1.3" fill="#fff"/><circle cx="14.4" cy="-1.5" r="1.3" fill="#fff"/><path d="M-6 6q6 8 12 0" fill="none" stroke="#2b1230" stroke-width="3" stroke-linecap="round"/><ellipse cx="-21" cy="8" rx="5" ry="3.4" fill="#ff7f9d"/><ellipse cx="21" cy="8" rx="5" ry="3.4" fill="#ff7f9d"/></g><path d="M65 74v16M57 84l8 8 8-8" fill="none" stroke="#1787cf" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><img class="shot" src="programma.webp" width="2006" height="1292" alt="La finestra del programma: a sinistra i modelli di iPhone da spuntare, a destra due download in corso e due già aggiunti a 3uTools"></figure>
@@ -84,6 +84,7 @@ html .sheet{border-radius:0}html .btn{border-radius:99px}html ol li::before{bord
     <div><h3>Controlla ogni file</h3><p>I file arrivano dai server Apple. Alla fine ne verifica l'impronta digitale e riscarica quelli danneggiati.</p></div>
     <div><h3>Importa in 3uTools</h3><p>Aggiunge i firmware all'elenco dei download di 3uTools, dopo averne salvato una copia di sicurezza.</p></div>
     <div><h3>Ti avvisa se manca spazio</h3><p>Un iOS recente pesa 11-13 GB. Prima di partire confronta il totale con lo spazio libero sul disco.</p></div>
+    <div><h3>Si aggiorna da solo</h3><p>Se attivi «Aggiorna da solo i firmware presenti», quando esce un iOS nuovo scarica l'ultima versione dei soli firmware che hai. Elimina la vecchia solo dopo aver controllato la nuova.</p></div>
     <div><h3>Elimina le versioni vecchie</h3><p>Trova i firmware superati e li cancella insieme alla loro voce in 3uTools.</p></div>
     <div><h3>Importa dagli altri PC</h3><p>Prende i firmware dai PC della stessa rete che usano il programma, senza riscaricarli da internet.</p></div>
   </div>
@@ -119,6 +120,7 @@ html .sheet{border-radius:0}html .btn{border-radius:99px}html ol li::before{bord
     <p>Premi «Libera spazio»: le versioni superate da un iOS più recente sono già spuntate. Puoi scegliere anche gli aggiornamenti attuali che non ti servono e i download rimasti a metà.</p>
     <p>Chiudi 3uTools, premi «Elimina» e conferma. Il programma cancella i file e toglie le loro voci dall'elenco di 3uTools, dopo averne salvato una copia.</p>
     <p>I file non passano dal Cestino: per riaverli vanno riscaricati. Gli iPhone non vengono toccati.</p>
+    <p><strong>Aggiornamento automatico:</strong> con «Aggiorna da solo i firmware presenti» il programma controlla le versioni ogni 4 ore, finché resta aperto. Scarica il nuovo iOS solo per i firmware che hai: se un altro PC della rete ce l'ha già, lo prende da lì. Quando il file nuovo è controllato elimina il vecchio, aspettando che 3uTools sia chiuso. Non tocca i firmware che non riconosce.</p>
   </div>
   <figure><img class="shot" src="libera-spazio.webp" width="1224" height="1044" loading="lazy" alt="Finestra «Libera spazio»: tre firmware iOS 27.2.1 spuntati per l'eliminazione e tre aggiornamenti attuali non spuntati"><figcaption>Schermata con dati di esempio.</figcaption></figure>
 </div></section>
@@ -130,13 +132,13 @@ html .sheet{border-radius:0}html .btn{border-radius:99px}html ol li::before{bord
     <dt>«PC protetto da Windows»</dt><dd>L'avviso può comparire perché il programma non ha una firma digitale a pagamento. Se l'hai scaricato da questa pagina, premi «Ulteriori informazioni» e poi «Esegui comunque».</dd>
     <dt>I tuoi dati</dt><dd>Non chiede account. Su internet contatta ipsw.me per l'elenco delle versioni, i server Apple per i file e questa pagina per sapere se c'è una versione nuova del programma.</dd>
     <dt>Aggiornamenti</dt><dd>Quando esce una versione nuova, il programma lo segnala sotto il titolo. Premi la scritta per tornare su questa pagina e scaricarla.</dd>
-    <dt>Verifica del file</dt><dd>SHA-256 di FirmwareiPhone.exe 1.8:<br><code>5c80b7b50c720af2b3fa9a09edbb32f4022de7e3a3c31212ccb7fe7896dfcec4</code></dd>
+    <dt>Verifica del file</dt><dd>SHA-256 di FirmwareiPhone.exe 1.9:<br><code>5ea46a334395b2c22b050fdf78e90d20694c7bd961a5df2166a00314dc6b6610</code></dd>
     <dt>Cosa non fa</dt><dd>Non installa iOS sul telefono: per quello usi 3uTools. Non può nemmeno togliere un iOS già installato o tornare alla versione di prima. Non elimina nessun firmware senza la tua conferma.</dd>
   </dl>
 </div></section>
 
 <section class="b end"><div class="w">
-  <h2>Firmware iPhone 1.8</h2>
+  <h2>Firmware iPhone 1.9</h2>
   <div class="cta"><a class="btn" href="FirmwareiPhone.exe" download>Scarica per Windows</a></div>
 </div></section>
 </main>

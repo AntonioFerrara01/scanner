@@ -1,7 +1,7 @@
 /* Prima pagina: elenco delle app in quattro gruppi color pastello, con i personaggi */
 @font-face{font-family:Fredoka;font-weight:300 700;font-display:swap;src:url(font/fredoka.woff2) format("woff2")}
 @font-face{font-family:Nunito;font-weight:200 1000;font-display:swap;src:url(font/nunito.woff2) format("woff2")}
-:root{--ink:#0d2b4e;--testa:#7cc8ff;--tenue:#e4f3ff;--carta:#ffffff;--scheda:#ffffff;color-scheme:light}
+:root{--ink:#0d2b4e;--testa:#7cc8ff;--tenue:#e4f3ff;--carta:#ffffff;--scheda:#ffffff;--tm:#435f80;--data:#1a5f99;color-scheme:light}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--carta);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--carta);color:var(--ink);font:600 16px/1.4 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
@@ -20,7 +20,7 @@ h1{font-size:clamp(38px,11.8vw,60px);line-height:1;letter-spacing:-.015em;text-w
 .campo:focus-within{outline:3px solid var(--ink)}
 .campo svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
 input{flex:1;height:50px;border:0;outline:0;background:none;color:var(--ink);font:700 17px Nunito,system-ui,sans-serif;-webkit-appearance:none;appearance:none}
-input::placeholder{color:#4f6a89;opacity:1}
+input::placeholder{color:var(--tm);opacity:1}
 .filtri{display:flex;gap:8px}
 button{min-height:48px;padding:0 20px;border:0;border-radius:99px;background:var(--tenue);color:var(--ink);font-size:17px;cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--carta)}
@@ -33,7 +33,7 @@ main ul{display:grid;gap:8px}
 main a{display:grid;grid-template-columns:58px minmax(0,1fr) 36px;gap:13px;align-items:center;padding:12px;border-radius:24px;background:var(--scheda);color:inherit;text-decoration:none}
 main a img{width:58px;height:58px;object-fit:contain;border-radius:17px}
 b{display:block;font-size:19px;line-height:1.15}
-.d,.p{display:block;text-wrap:balance}.d{font-size:15px;line-height:1.3;margin-top:3px;color:#435f80}.p{font-size:14px;font-weight:800;margin-top:4px;color:var(--ac)}
+.d,.p{display:block;text-wrap:balance}.d{font-size:15px;line-height:1.3;margin-top:3px;color:var(--tm)}.p{font-size:14px;font-weight:800;margin-top:4px;color:var(--ac)}
 .f{width:36px;height:36px;border-radius:50%;background:var(--bg);fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 main a:hover b{text-decoration:underline;text-underline-offset:3px}main a:hover .f{transform:translateX(3px)}
 .vuoto{margin:32px 8px;font-size:18px;font-weight:700}
@@ -45,3 +45,24 @@ footer{background:var(--testa);font-size:15px;font-weight:700}footer p{max-width
  .cerca{padding:28px 40px 0}main{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px 40px 72px}h2{font-size:30px}footer p{padding-inline:40px}
 }
 @media(prefers-reduced-motion:reduce){.f{transition:none}}
+/* aggiornate di recente */
+.recenti{max-width:1120px;margin:auto;padding:22px 16px 0}.recenti h2{font-size:22px;margin:0 4px 10px}
+.recenti ul{display:grid;gap:4px 20px}
+.recenti a{display:grid;grid-template-columns:46px minmax(0,1fr);gap:13px;align-items:center;padding:8px 4px;border-radius:18px;color:inherit;text-decoration:none}
+.recenti img{width:46px;height:46px;object-fit:contain;border-radius:14px}.recenti b{font-size:18px}.recenti .d{margin-top:1px}
+.recenti span>span,.recenti time{display:block}.recenti time{font-size:14px;font-weight:800;color:var(--data)}
+.recenti a:hover b{text-decoration:underline;text-underline-offset:3px}
+/* contatto in fondo */
+.aiuto{max-width:1120px;margin:auto;padding:30px 20px 4px;display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;justify-content:space-between}
+.aiuto h2{margin:0}footer .aiuto p{padding:0;margin:6px 0 0;font-size:17px}
+.az{display:flex;flex-wrap:wrap;gap:10px}.az a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:99px;background:var(--ink);color:var(--carta);font:600 17px Fredoka,"Segoe UI",system-ui,sans-serif;text-decoration:none}
+.az .due{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+@media(max-width:600px){.az,.az a{width:100%}}
+@media(min-width:620px){.recenti ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:860px){.recenti{padding:30px 40px 0}.aiuto{padding:36px 40px 4px}}
+/* tema scuro: segue l'impostazione del telefono o del PC */
+@media(prefers-color-scheme:dark){
+ :root{--ink:#eaf4ff;--testa:#12385f;--tenue:#1b3450;--carta:#0c1a2a;--scheda:#14263a;--tm:#b3c7dc;--data:#8fd0ff;color-scheme:dark}
+ .ripara{--bg:#6b331e;--ac:#ffb394}.pc{--bg:#27468f;--ac:#a9c5ff}.tel{--bg:#0f5a54;--ac:#7fe0d4}.lavoro{--bg:#685009;--ac:#ffd95a}
+ .scena>circle{fill:#1f5688}.scena rect[fill="#0d2b4e"]:not([rx="3.5"]),.amico rect[fill="#0d2b4e"]{fill:#5d8fc4}.scena [stroke-width="5"]{stroke:#5d8fc4}
+}

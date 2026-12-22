@@ -2,7 +2,7 @@
 (()=>{const d=document,H=d.documentElement,$=(s,r=d)=>r.querySelector(s),A=(s,r=d)=>[...r.querySelectorAll(s)];
 const mq=matchMedia('(max-width:700px)'),T=A('.tabs a');
 if(matchMedia('(pointer:coarse)').matches)H.classList.add('touch');
-const apri=id=>{if(!T.some(a=>a.hash==='#'+id))return 0;A('.sheet').forEach(s=>s.classList.toggle('on',s.id===id));T.forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));return 1};
+const apri=id=>{if(!T.some(a=>a.hash==='#'+id))return 0;A('.sheet').forEach(s=>s.classList.toggle('on',s.id===id));T.forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));const c=$('.tabs a[aria-current]');c.parentNode.scrollLeft=c.offsetLeft-60;return 1};
 if(T.length){H.classList.add('schede');apri(location.hash.slice(1))||apri(T[0].hash.slice(1));
  const su=()=>{const t=$('.tabs'),y=$('.sheet.on').getBoundingClientRect().top-124;if(y<0)scrollTo({top:scrollY+y,behavior:'instant'})};
  T.forEach(a=>a.addEventListener('click',e=>{if(!mq.matches)return;e.preventDefault();apri(a.hash.slice(1));history.replaceState(null,'',a.hash);su()}));

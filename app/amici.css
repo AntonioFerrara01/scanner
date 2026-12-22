@@ -32,3 +32,9 @@ html .sheet{border-radius:32px}html .feat>div{border-radius:22px}html .np a{bord
  html .tabs a[aria-current]{background:var(--fa);color:var(--fi)}
  html .feat>div,html .np a{border-radius:22px}
 }
+/* riquadro per scrivere su Telegram, in fondo a ogni pagina */
+.aiuto{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px;margin-top:18px;padding:26px 30px;border-radius:32px;background:var(--fa);color:var(--fi)}
+html .aiuto h2{font-size:26px;color:var(--fi);background:none;margin:0;padding:0;text-shadow:none}html .aiuto p{color:var(--fi);margin-top:6px}
+html .aiuto .btn{background:var(--fi);color:#fff;box-shadow:none;border-radius:99px}
+html .cta small a{white-space:nowrap}
+@media(max-width:700px){.aiuto{padding:22px 20px 20px;border-radius:28px;margin-top:26px}html .aiuto h2{font-size:24px}}

@@ -1,0 +1,28 @@
+/* Guida all'installazione: usa colori e caratteri di ../home.css */
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+.testa{position:relative;max-width:1120px;margin:auto;padding:18px 20px 64px}
+.torna{display:inline-flex;align-items:center;min-height:48px;gap:10px;color:inherit;font:600 17px Fredoka,system-ui,sans-serif;text-decoration:none}
+.torna::before{content:"";width:10px;height:10px;border:solid currentColor;border-width:0 0 3px 3px;transform:rotate(45deg);margin-left:4px}
+.testa h1{margin-top:8px;max-width:12ch}.testa p{font-size:18px;margin-top:14px;max-width:44ch}
+.testa nav{display:flex;gap:10px;margin-top:22px}.testa nav a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:99px;background:var(--ink);color:var(--carta);font:600 18px Fredoka,system-ui,sans-serif;text-decoration:none}
+main.guida{display:block;padding-bottom:28px}.guida section{margin-top:22px;padding:24px 14px 14px}
+.guida ol{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:10px}
+.guida li{counter-increment:s;background:var(--scheda);border-radius:26px;padding:18px;display:grid;gap:16px;align-content:space-between}
+h3{margin:0;font:600 20px/1.2 Fredoka,system-ui,sans-serif}.guida h3::before{content:counter(s) ". ";color:var(--ac)}
+.guida li p{margin-top:6px;color:var(--tm)}
+.schermo{border-radius:20px;padding:22px 16px;background:var(--bg);display:grid;place-items:center}
+.fin{width:100%;max-width:320px;border-radius:20px;padding:18px;background:#fff;color:#1d2733;font:500 15px/1.4 system-ui,Roboto,"Segoe UI",sans-serif;box-shadow:0 6px 18px #0003}
+.guida .fin p{color:#44525f;margin-top:6px}.fin b{font:600 17px/1.3 system-ui,Roboto,"Segoe UI",sans-serif}
+.fin i{font-style:normal;font-weight:600;color:#1a5fb4;padding:8px 10px;white-space:nowrap}
+.pul{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:14px}
+.qui{outline:4px solid #e0310f;outline-offset:3px;border-radius:12px}
+.nota{display:flex;gap:14px;align-items:center}.nota.qui{border-radius:20px}.nota svg{width:34px;height:34px;flex:none;fill:none;stroke:#1a5fb4;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.riga{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:8px 10px}
+.riga u{flex:none;width:46px;height:26px;border-radius:99px;background:radial-gradient(circle at 33px 50%,#fff 9px,#1a5fb4 10px)}
+.app{display:flex;gap:12px;align-items:center}.app img{border-radius:11px}
+.menu{margin-top:12px;border-radius:12px;background:#eef2f6;padding:6px;display:grid;gap:6px}.fin .menu i{color:#1d2733}
+.blu{background:#0b5fae;color:#fff;border-radius:6px}.guida .blu p{color:#fff}.fin.blu i{color:#fff;border:2px solid #fff;border-radius:3px}.fin.blu .link{display:inline-block;border:0;padding:2px 4px;margin-top:8px;text-decoration:underline}.blu .qui{outline-color:#ffd23f}
+.guida dl{margin:20px 10px 8px}.guida dt{font:600 18px/1.25 Fredoka,system-ui,sans-serif}.guida dd{margin:4px 0 16px;max-width:70ch}
+.fine{margin:24px 12px 0;max-width:70ch}
+@media(min-width:860px){.testa{padding:28px 40px 104px}.testa h1{max-width:none}.guida section{padding:32px 28px 20px}.guida ol{grid-template-columns:repeat(3,minmax(0,1fr))}#android ol{grid-template-columns:repeat(6,minmax(0,1fr))}#android li{grid-column:span 2}#android li:nth-child(n+4){grid-column:span 3}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

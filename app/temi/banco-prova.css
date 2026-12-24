@@ -1,0 +1,7 @@
+/* antracite, giallo e display da multimetro, come l'app */
+:root{color-scheme:dark;--bg:#1f2326;--panel:#2b3035;--panel2:#2b3035;--barbg:#1f2326;--ink:#f1efe8;--mu:#b9bfc2;--line:#454c52;--ac:#f5b81c;--acink:#1f2326;--r:12px;--rb:6px}
+.tabs a:first-child{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+.feat>div{background:#c5cfb6;color:#1d241a;padding:18px 20px}.feat p{color:#333d2d}
+.sheet h2{border-bottom:3px solid var(--ac);padding-bottom:12px}
+/* fascia in alto e testo sopra (../amici.css) */
+:root{--fa:#ffd65c;--fi:#33270a}

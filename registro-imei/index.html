@@ -126,7 +126,7 @@ main{max-width:980px;margin:0 auto;padding:20px max(3vw,16px,env(safe-area-inset
   </div>
   <p class="mut when" id="when"></p>
   <div class="stats" id="stats">
-    <button class="stat" data-f="all" aria-pressed="true"><div class="big" id="sTot">0</div><span>Letture totali</span></button>
+    <button class="stat" data-f="all" aria-pressed="true"><div class="big" id="sTot">0</div><span id="sTotL">Letture totali</span></button>
     <button class="stat k" data-f="key" aria-pressed="false"><div class="big"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"/></svg><b id="sKey">0</b></div><span>Interventi</span></button>
     <button class="stat b" data-f="batt" aria-pressed="false"><div class="big"><svg width="34" height="30" viewBox="0 0 28 24" aria-hidden="true"><use href="#i-batt"/></svg><b id="sBatt">0</b></div><span>Pompe batteria</span></button>
     <button class="stat d" data-f="dup" aria-pressed="false"><div class="big" id="sDup">0</div><span id="sDupL">Doppioni</span></button>
@@ -178,7 +178,8 @@ main{max-width:980px;margin:0 auto;padding:20px max(3vw,16px,env(safe-area-inset
   <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="7" fill="var(--r)"/></svg></span>Solo richiuso</div>
   <div><span class="sy"><svg width="32" height="14"><circle cx="7" cy="7" r="7" fill="var(--g)"/><circle cx="25" cy="7" r="7" fill="var(--r)"/></svg></span>Riaperto e richiuso</div>
   <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="7" fill="var(--o)"/></svg></span>Doppione senza tipo</div>
-  <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="7" fill="var(--v)"/></svg></span>Ulteriore intervento</div>
+  <div><span class="sy"><svg width="14" height="14"><circle cx="7" cy="7" r="7" fill="var(--v)"/></svg></span>Ulteriore intervento (conta come uno sparo in più)</div>
+  <div><span class="sy" style="font-weight:700;color:var(--ac)">×3</span>Più interventi sullo stesso sparo: ognuno conta come uno sparo</div>
 </section>
 <p class="help">I dati arrivano dalla cartella «Registro IMEI» del tuo Google Drive, dove il programma Registro IMEI del PC salva un file al giorno. La giornata di oggi si aggiorna da sola ogni minuto. Per cambiare collegamento premi l'ingranaggio in alto.</p>
 <p style="text-align:center;margin:20px 0 0"><a href="../app/registro-imei/" style="color:var(--ac);display:inline-block;padding:12px">Pagina dell'app</a></p>
@@ -260,11 +261,14 @@ function decorate(rows){
     TAGS.forEach((t,i) => { if (n.includes(t)) type = i+1; });
     if (!type && n.includes('(chiusura)')) type = 3;
     const extra = n.includes(FLAGS[0]), batt = n.includes(FLAGS[1]), key = n.replace(FLAGS[0],'').includes(FLAGS[2]);
+    const qm = n.match(/\((\d+) interventi\)/), qty = qm && +qm[1] > 1 ? +qm[1] : 1;   // più interventi sullo stesso sparo
+    n = n.replace(/\s?\(\d+ interventi\)/g, '');
     [...TAGS, ...FLAGS, '(ripetuto)', '(chiusura)'].forEach(t => n = n.split(t).join(''));
     const k = tot[r.imei], first = k > 1 && run[r.imei] === 1;
     let kind = 0;
     if (first) kind = 5; else if (type) kind = type; else if (k > 1) kind = 4;
-    return { ...r, text: n.replace(/\s+/g,' ').trim(), k, first, kind, extra: extra && !first, batt, key };
+    // ogni intervento conta come uno sparo, il pallino viola ne aggiunge uno
+    return { ...r, text: n.replace(/\s+/g,' ').trim(), k, first, kind, extra: extra && !first, batt, key, qty, w: qty + (extra && !first ? 1 : 0) };
   });
 }
 
@@ -284,8 +288,10 @@ function symbols(r){
 }
 function tags(r){
   const t = [];
-  if (r.key) t.push(['k','Intervento']);
-  if (r.batt) t.push(['b','Pompa batteria']);
+  const x = r.qty > 1 ? ' ×' + r.qty : '';
+  if (r.key) t.push(['k','Intervento' + x]);
+  if (r.batt) t.push(['b','Pompa batteria' + (r.key ? '' : x)]);
+  if (!r.key && !r.batt && x) t.push(['k', r.qty + ' interventi']);
   if (r.kind === 1) t.push(['rc','Riaperto e richiuso']);
   if (r.kind === 2) t.push(['a','Solo aperto']);
   if (r.kind === 3) t.push(['c','Solo richiuso']);
@@ -331,9 +337,10 @@ function render(){
     : `<li class="empty">${rows.length ? 'Nessuna lettura con questo filtro.' : 'Nessuna lettura in questa giornata.'}</li>`;
 }
 function setStats(rows){
-  let key = 0, batt = 0, dup = 0; const seen = {};
-  rows.forEach(r => { if (r.key) key++; if (r.batt) batt++; if (seen[r.imei]) dup++; seen[r.imei] = 1; });
-  $('sTot').textContent = rows.length; $('sKey').textContent = key; $('sBatt').textContent = batt; $('sDup').textContent = dup;
+  let key = 0, batt = 0, dup = 0, tot = 0; const seen = {};
+  rows.forEach(r => { tot += r.w; if (r.key) key += r.qty; if (r.batt) batt += r.qty; if (seen[r.imei]) dup++; seen[r.imei] = 1; });
+  $('sTot').textContent = tot;
+  $('sTotL').textContent = tot === rows.length ? 'Letture totali' : 'Letture totali (' + rows.length + (rows.length === 1 ? ' sparo)' : ' spari)'); $('sKey').textContent = key; $('sBatt').textContent = batt; $('sDup').textContent = dup;
   const imeis = rows.filter(r => r.first).length;
   $('sDupL').textContent = dup ? 'Doppioni (' + imeis + ' IMEI)' : 'Doppioni';
 }
@@ -635,8 +642,9 @@ async function makePdf(){
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUT); doc.text('Operatore: ' + (user || 'senza nome'), W - 14, 23.5, { align: 'right' });
     // numeri della giornata
     const uniq = new Set(rows.map(r => r.imei)).size;
-    const nKey = rows.filter(r => r.key).length, nBatt = rows.filter(r => r.batt).length, nDup = rows.length - uniq;
-    const stats = [['LETTURE', rows.length, CY], ['INTERVENTI', nKey, COL.st], ['POMPE BATTERIA', nBatt, COL.g], ['DOPPIONI', nDup, COL.r]];
+    const sum = f => rows.reduce((a, r) => a + f(r), 0);
+    const nTot = sum(r => r.w), nKey = sum(r => r.key ? r.qty : 0), nBatt = sum(r => r.batt ? r.qty : 0), nDup = rows.length - uniq;
+    const stats = [['LETTURE', nTot, CY], ['INTERVENTI', nKey, COL.st], ['POMPE BATTERIA', nBatt, COL.g], ['DOPPIONI', nDup, COL.r]];
     const bw = (W - 28 - 9) / 4;
     stats.forEach(([l, v, c], i) => {
       const bx = 14 + i * (bw + 3), by = 44;
@@ -646,10 +654,10 @@ async function makePdf(){
       doc.setFontSize(7.5); doc.setTextColor(...MUT); doc.text(l, bx + 6, by + 20, { charSpace: .5 });
     });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...MUT);
-    doc.text(rows.length ? 'Prima lettura alle ' + rows[0].t.slice(0, 5) + '   ·   ultima alle ' + rows[rows.length - 1].t.slice(0, 5) + '   ·   ' + uniq + ' IMEI diversi' : 'Nessuna lettura in questa giornata', 14, 77);
+    doc.text(rows.length ? 'Prima lettura alle ' + rows[0].t.slice(0, 5) + '   ·   ultima alle ' + rows[rows.length - 1].t.slice(0, 5) + '   ·   ' + uniq + ' IMEI diversi' + (nTot !== rows.length ? '   ·   ' + rows.length + ' spari' : '') : 'Nessuna lettura in questa giornata', 14, 77);
     // tabella delle letture
     const tipo = r => r.kind === 1 ? 'Riaperto e richiuso' : r.kind === 2 ? 'Solo aperto' : r.kind === 3 ? 'Solo richiuso' : r.kind === 4 ? 'Doppione' : r.kind === 5 ? '1ª lettura (x' + r.k + ')' : '';
-    const lavoro = r => [r.key ? 'Intervento' : '', r.batt ? 'Pompa batteria' : ''].filter(Boolean).join(' + ');
+    const lavoro = r => ([r.key ? 'Intervento' : '', r.batt ? 'Pompa batteria' : ''].filter(Boolean).join(' + ') + (r.qty > 1 ? ' x' + r.qty : '')).trim();
     const body = rows.map(r => [r.t.slice(0, 8), r.imei, '', lavoro(r), [tipo(r), r.extra ? 'Ulteriore intervento' : ''].filter(Boolean).join(' + '), r.text]);
     doc.autoTable({
       startY: 82, head: [['Ora', 'IMEI', 'Segno', 'Lavoro', 'Tipo', 'Nota']], body, theme: 'plain',

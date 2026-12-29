@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Registro IMEI · download</title>
+<style>
+@font-face{font-family:Orbitron;font-weight:700 800;font-display:swap;src:url(../../app/font/orbitron-latin-800.woff2)}
+@font-face{font-family:Rajdhani;font-weight:500;font-display:swap;src:url(../../app/font/rajdhani-latin-500.woff2)}
+@font-face{font-family:Rajdhani;font-weight:600 700;font-display:swap;src:url(../../app/font/rajdhani-latin-700.woff2)}
+:root{color-scheme:dark;--bg:#07090d;--panel:#0e131b;--line:#1f2b3a;--ink:#e9f3ff;--mu:#9fb2c6;--ac:#19f0ff;--mg:#ff2bd6;--vi:#a855ff;--ok:#3dff7a;--err:#ff3b5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:500 19px/1.45 Rajdhani,"Segoe UI",system-ui,sans-serif;background:radial-gradient(700px 420px at 50% -8%,rgba(168,85,255,.28),transparent 65%),radial-gradient(600px 400px at 100% 100%,rgba(25,240,255,.10),transparent 60%),repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 4px),var(--bg)}
+main{max-width:620px;margin:auto;padding:clamp(24px,6vw,56px) 18px 40px}
+h1,h2{font-family:Orbitron,sans-serif;margin:0;line-height:1.1}
+p{margin:0}
+:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{text-align:center}
+.top img{width:min(190px,48vw);height:auto;margin:0 auto -6px;display:block;filter:drop-shadow(0 0 22px rgba(168,85,255,.55))}
+.top h1{font-size:clamp(28px,6vw,40px);font-weight:800;color:#fff;text-shadow:0 0 18px rgba(25,240,255,.45)}
+.top p{color:var(--vi);font-weight:700;letter-spacing:.06em;margin-top:6px}
+</style>
+<header class="top">
+  <img src="logo.webp" width="320" height="320" alt="Logo BH">
+  <h1>Registro IMEI</h1>
+  <p>Download privato</p>
+</header>
+
+<style>
+.card{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-top:3px solid;border-image:linear-gradient(90deg,var(--ac),var(--mg)) 1;padding:clamp(20px,4vw,30px)}
+.card h2{font-size:19px;color:var(--ac)}
+.meta{color:var(--mu);margin-top:6px}
+#go{margin-top:20px;width:100%;min-height:60px;border:0;border-radius:6px;background:var(--ac);color:#04121a;font:800 18px Orbitron,sans-serif;cursor:pointer;box-shadow:0 0 18px -2px var(--ac)}
+#go:disabled{background:#26323f;color:#7f93a8;box-shadow:none;cursor:default}
+#go:not(:disabled):hover{filter:brightness(1.1)}
+#st{margin-top:12px;min-height:1.5em;color:var(--mu);font-weight:600}
+#st.ok{color:var(--ok)}#st.err{color:var(--err)}
+</style>
+<section class="card">
+  <h2>Programma per PC Windows</h2>
+  <p class="meta">Registro IMEI programma.zip · versione del 29/12/2026 · 95 KB</p>
+  <button id="go" type="button" disabled>Preparo il file…</button>
+  <p id="st" role="status"></p>
+</section>
+
+<style>
+.how{margin-top:22px;padding:0;list-style:none;counter-reset:s;display:grid;gap:14px}
+.how li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:14px;color:var(--mu)}
+.how li::before{content:counter(s);display:grid;place-items:center;height:34px;border-radius:4px;background:#111824;border:1px solid var(--line);color:var(--ac);font:800 15px Orbitron,sans-serif}
+.how b{color:var(--ink)}
+.note{margin-top:26px;font-size:16px;color:#6f8399;text-align:center}
+</style>
+<ol class="how">
+  <li><span><b>Estrai lo zip</b> e metti RegistroIMEI.exe dove preferisci (per esempio sul Desktop).</span></li>
+  <li><span><b>Avvialo con un doppio clic.</b> Se Windows mostra «Windows ha protetto il PC», premi «Ulteriori informazioni» e poi «Esegui comunque».</span></li>
+  <li><span><b>Al primo avvio</b> scrivi il tuo nickname. Per salvare anche su Google serve il codice di collegamento: chiedilo ad Antonio.</span></li>
+</ol>
+<p class="note">Il file è cifrato: si apre solo con questo link intero.</p>
+</main>
+
+<script>
+{
+  const go = document.getElementById('go'), st = document.getElementById('st');
+  const NAME = 'Registro IMEI programma.zip';
+  let url = null;
+
+  function say(t, c) { st.textContent = t; st.className = c || ''; }
+
+  function keyBytes() {
+    const h = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+    if (h.length < 40) return null;
+    try {
+      const s = atob(h + '='.repeat((4 - h.length % 4) % 4));
+      const b = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+      return b.length === 32 ? b : null;
+    } catch (e) { return null; }
+  }
+
+  async function prepare() {
+    const kb = keyBytes();
+    if (!kb) { go.textContent = 'Link incompleto'; say('Manca una parte del link: chiedi di nuovo il link intero.', 'err'); return; }
+    if (!window.crypto || !crypto.subtle) { go.textContent = 'Browser non adatto'; say('Apri il link con Chrome, Edge, Firefox o Safari aggiornati.', 'err'); return; }
+    try {
+      const r = await fetch('dati.bin', { cache: 'no-store' });
+      if (!r.ok) throw new Error('file non trovato');
+      const buf = new Uint8Array(await r.arrayBuffer());
+      const k = await crypto.subtle.importKey('raw', kb, 'AES-GCM', false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, k, buf.slice(12));
+      url = URL.createObjectURL(new Blob([plain], { type: 'application/zip' }));
+      go.disabled = false; go.textContent = 'Scarica';
+      say('Pronto: ' + Math.round(plain.byteLength / 1024) + ' KB.', 'ok');
+    } catch (e) {
+      go.textContent = 'Non disponibile';
+      say('Il link non è più valido o il file è stato aggiornato: chiedi un link nuovo.', 'err');
+    }
+  }
+
+  go.addEventListener('click', () => {
+    if (!url) return;
+    const a = document.createElement('a');
+    a.href = url; a.download = NAME;
+    document.body.appendChild(a); a.click(); a.remove();
+    say('Download avviato: lo trovi nella cartella Download.', 'ok');
+  });
+
+  window.addEventListener('hashchange', () => location.reload());
+  prepare();
+}
+</script>
+</body>
+</html>
